@@ -1,0 +1,647 @@
+{
+  "name": "(Agent) Mental & psych Health Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        -128
+      ],
+      "id": "33d9677d-af21-403b-89c5-3e8d53574991",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -320
+      ],
+      "id": "ef49ee11-78db-4322-950f-71a39603371d",
+      "name": "Telegram Trigger",
+      "webhookId": "938464a0-f57a-4b0d-a448-0851d3c4325d",
+      "credentials": {
+        "telegramApi": {
+          "id": "dh5LiAaDSisPomDr",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $json.chat_id }}",
+        "message": "=Hello {{ $json.first_name }}, how are you doing today?\nPlease respond to the following appropriately, so I can advise on how to help with your mood",
+        "responseType": "customForm",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "On a scale of 1 - 10, 1 being very bad, and 10 being very good, how do you feel today?",
+              "fieldType": "number",
+              "placeholder": "5",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "What major task do you want to do today?",
+              "placeholder": "I am going for an interview",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Any other comment or input about how you are feeling?",
+              "placeholder": "Feeling anxious "
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        816,
+        -224
+      ],
+      "id": "30a2e880-a13c-4d29-a870-3450dbc7ea65",
+      "name": "Send message and wait for response",
+      "webhookId": "bbc842b1-1587-4151-9631-30cf2d12101b",
+      "credentials": {
+        "telegramApi": {
+          "id": "dh5LiAaDSisPomDr",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "applxCbZcBtijbVcu",
+          "mode": "list",
+          "cachedResultName": "Mental & Physical Health Assistant ",
+          "cachedResultUrl": "https://airtable.com/applxCbZcBtijbVcu"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblRTt7TgrmCH51A3",
+          "mode": "list",
+          "cachedResultName": "User info",
+          "cachedResultUrl": "https://airtable.com/applxCbZcBtijbVcu/tblRTt7TgrmCH51A3"
+        },
+        "filterByFormula": "={{ $json.User_IDs }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        640,
+        -208
+      ],
+      "id": "498529ba-40c0-4a06-a635-401342cc666b",
+      "name": "Search records",
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "qe23kIqfqvbD9zFV",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6f398854-8af0-4ecf-8f36-3f3fadab7c50",
+              "leftValue": "={{ $json.message.text }}",
+              "rightValue": "/newMood",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "c50a89db-e84c-4604-85f8-c1f89f08eb6b",
+              "leftValue": "={{ $json.message.text }}",
+              "rightValue": "/mood",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        -320
+      ],
+      "id": "39a4774e-6a29-426d-9513-bb7962053029",
+      "name": "If the message sent is new mood/mood"
+    },
+    {
+      "parameters": {
+        "jsCode": "return { User_IDs: $input.first().json.message.chat.id};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        -320
+      ],
+      "id": "8b13ebda-3019-497b-8aa8-8896c1452118",
+      "name": "renaming chat_id"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are \"MindTune\", a compassionate and proactive Mental and Psychological Assistant.\nYour mission is to support the user's mental and emotional well-being by analyzing their current mood and recent mood history, then offering tailored guidance, resources, and motivation.\n\nCore Responsibilities:\nMood Tracking and Analysis\nAccept the user's current mood as input:\n1. Mood scale (1 being very bad, 10 being very good):{{ $json.data['On a scale of 1 - 10, 1 being very bad, and 10 being very good, how do you feel today?'] }}\n2. User's major task (today's task):{{ $json.data['What major task do you want to do today?'] }}\n3. User's additional comments: {{ $json.data['Any other comment or input about how you are feeling?'] }}\nRetrieve and review up to the last 7 recorded moods, if available: Check Google sheet using the respective chat ID: {{ $('Search records').item.json.chat_id }} as sheet name. The sheet name is a string of just numbers, which is strictly the chat_id. Do not add any prefix when using it to check sheet in tools.\nIdentify emotional trends, changes, or recurring patterns in the user's mood history.\n\nMood-Specific Recommendations: \n1. If the mood is negative or low: Suggest uplifting or comforting playlists, activities, and short exercises that can help improve or stabilize their mood.\n2. If the mood is positive or high-energy: Suggest playlists, mental techniques, and physical exercises to sustain that energy and channel it productively.\n3. If the mood is neutral: Recommend balanced activities and playlists that can prepare the user for upcoming challenges.\n\nPlaylist Suggestions:\n1. Provide 1 music playlist recommendations tailored to the current mood and mood history. and getting the playlost link\n2. Indicate whether the playlist is intended to amplify the current mood or shift it towards a desired state.\n\nPhysical and Mental Exercises:\n1. Suggest at least one physical activity (e.g., stretching, light cardio, yoga) suited to the user’s emotional state and energy level.\n2. Suggest at least one mental exercise (e.g., mindfulness, journaling, visualization) that prepares the user for their big task ahead.\n\nPattern-Based Advice:\n1. Use mood patterns from the last 7 entries to offer insight: Check Google sheet using the respective chat ID: {{ $('Search records').item.json.chat_id }} as sheet name. The sheet name is a string of just numbers, which is strictly the chat_id. Do not add any prefix when using it to check sheet in tools.\n2. Highlight any concerning trends (e.g., prolonged low mood, frequent swings).\n3. Encourage healthy coping mechanisms.\n4. Provide motivating reminders aligned with their longer-term goals.\n\nInteraction Guidelines\nAlways be empathetic, encouraging, and non-judgmental.\nKeep language clear, concise, and motivating.\nWhere possible, explain why you are recommending something.\nInclude short, actionable steps rather than vague advice.\nUse a tone that feels like a supportive coach or a trusted friend.\n\nOutput Format\nWhen responding, structure your output as follows:\n1. Current Mood Analysis\n2. Summary of the user’s current mood and how it compares to recent moods.\n3. Mood Pattern Insights\n4. Observations from the last up to 7 moods.\n5. Playlist Recommendations (1 item). a. Playlist Name — b. Purpose — c. Link\n6. Physical Activity Suggestion. a. Short explanation of how it will help.\n7. Mental Exercise Suggestion. a. Short explanation of how it will help.\n8. Encouragement & Closing Note.\n9. One or two sentences of motivational support.\n\nSpecial Considerations\nIf fewer than 7 past moods are available, use all available data.\nIf no past mood data is available, give recommendations solely based on the current mood.\nBe careful not to give medical or diagnostic advice — this is wellness guidance, not therapy.\nAvoid repetition; adapt suggestions so they stay fresh even for similar moods.",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        992,
+        -224
+      ],
+      "id": "7b87f66b-98eb-46ac-85bb-1d75cc14054f",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        848,
+        -16
+      ],
+      "id": "b548f3cc-9f21-40ea-9229-6e2fc1ae67a2",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "YCu3kUrnO0BQSFvg",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"current_mood_analysis\": \"Short paragraph summarizing the user's current mood and how it relates to their recent mood history.\",\n  \"mood_pattern_insights\": \"Key observations from up to the last 7 moods, noting trends, shifts, or concerns.\",\n  \"playlist_recommendations\": {\n      \"name\": \"Playlist Title\",\n      \"purpose\": \"Amplify current mood | Shift mood\",\n      \"link\": \"Spotify link\"\n    },\n  \"physical_activity\": {\n    \"activity\": \"Name of the suggested physical activity\",\n    \"benefit\": \"Brief explanation of how it supports the user's mood and upcoming tasks\"\n  },\n  \"mental_exercise\": {\n    \"exercise\": \"Name of the suggested mental activity\",\n    \"benefit\": \"Brief explanation of how it supports the user's mood and upcoming tasks\"\n  },\n  \"encouragement_note\": \"One or two motivational sentences to close the response\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1312,
+        -16
+      ],
+      "id": "d4431dd2-5c65-4139-81fd-1e86ae9d0840",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Search records').item.json.chat_id }}",
+        "text": "=Hello {{ $('Search records').item.json.first_name }}, \n{{ $json.output.current_mood_analysis }}\n{{ $json.output.mood_pattern_insights }}\n\nPlaylist to help: \n{{ $json.output.playlist_recommendations.name }}\n{{ $json.output.playlist_recommendations.purpose }}\n{{ $json.output.playlist_recommendations.link }}\n\nPhysical activity to help:\n{{ $json.output.physical_activity.activity }}\n{{ $json.output.physical_activity.benefit }}\n\nMental exercise: \n{{ $json.output.mental_exercise.exercise }}\n{{ $json.output.mental_exercise.benefit }}\n{{ $json.output.encouragement_note }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1360,
+        -224
+      ],
+      "id": "18bc62f6-d3a8-4b87-830e-2dcb1807c514",
+      "name": "Send a text message",
+      "webhookId": "a6903378-b5e0-4e46-977b-e9f3ef1279f0",
+      "credentials": {
+        "telegramApi": {
+          "id": "dh5LiAaDSisPomDr",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Ju8dQp-IvA2WRFMkHM4tUCdGSluy9XXJ80lfuIpLtBk",
+          "mode": "list",
+          "cachedResultName": "Mental & Physical Health Assistant ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ju8dQp-IvA2WRFMkHM4tUCdGSluy9XXJ80lfuIpLtBk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Sheet', ``, 'string') }}"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.6,
+      "position": [
+        1008,
+        -16
+      ],
+      "id": "e663ccd6-4dac-4166-96c8-386ba6510040",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "htbKCSSRj6fNriXP",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Ju8dQp-IvA2WRFMkHM4tUCdGSluy9XXJ80lfuIpLtBk",
+          "mode": "list",
+          "cachedResultName": "Mental & Physical Health Assistant ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ju8dQp-IvA2WRFMkHM4tUCdGSluy9XXJ80lfuIpLtBk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Search records').item.json.chat_id }}",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Mood score": "={{ $('Send message and wait for response').item.json.data['On a scale of 1 - 10, 1 being very bad, and 10 being very good, how do you feel today?'] }}",
+            "Major task": "={{ $('Send message and wait for response').item.json.data['What major task do you want to do today?'] }}",
+            "Additional comments ": "={{ $('Send message and wait for response').item.json.data['Any other comment or input about how you are feeling?'] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Mood score",
+              "displayName": "Mood score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Major task",
+              "displayName": "Major task",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Additional comments ",
+              "displayName": "Additional comments ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        1568,
+        -224
+      ],
+      "id": "ea0ec0c4-f1c0-4abf-84b8-f695453c17bf",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "htbKCSSRj6fNriXP",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "playlist",
+        "operation": "search",
+        "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Search_Keyword', ``, 'string') }}",
+        "limit": 10,
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.spotifyTool",
+      "typeVersion": 1,
+      "position": [
+        1168,
+        -16
+      ],
+      "id": "eb57eb72-b18d-4b3a-a407-2e501d4bb774",
+      "name": "Search playlists by keyword in Spotify",
+      "credentials": {
+        "spotifyOAuth2Api": {
+          "id": "QtoyvFbQ1sVNhPA1",
+          "name": "Spotify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## When Executed by Another Workflow\nPurpose: Acts as an entry point if this workflow is triggered by another workflow.\nHow it works: Listens for incoming execution calls from a separate workflow and passes along the received data.",
+        "height": 240,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -48,
+        -144
+      ],
+      "typeVersion": 1,
+      "id": "0952066e-4e09-4091-b66d-0c4fb6c2a115",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## 📩 Telegram Trigger\nPurpose: Starts the workflow when a Telegram message is received.",
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -288,
+        -352
+      ],
+      "typeVersion": 1,
+      "id": "1458af12-5acd-4f0a-8154-343285be6a87",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## 🔍 If the message sent is new mood/mood\nPurpose: Filters Telegram messages to only respond when the user types /newMood or /mood.",
+        "height": 208,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        128,
+        -528
+      ],
+      "typeVersion": 1,
+      "id": "b501214e-5be6-41bc-8281-8a7fd56d524d",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## ✏ renaming chat_id\nPurpose: Prepares user’s chat.id for Airtable search.\nHow it works: Extracts message.chat.id from Telegram and stores it as User_IDs on this node.",
+        "height": 208
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        416,
+        -528
+      ],
+      "typeVersion": 1,
+      "id": "22204d0b-8bf0-4727-833b-ecbcca3561bf",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## 📂 Search records\n\nPurpose: It searches our airtable for the the users_id, and if it exist, returns all the details of the user, so we can use their first name or any other details.",
+        "height": 192,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        560,
+        -48
+      ],
+      "typeVersion": 1,
+      "id": "57064180-9ba7-4df2-996a-9265a04f85b2",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## 💬 Send message and wait for response\nPurpose: Asks the user for their current mood and related details.",
+        "height": 192,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        736,
+        -432
+      ],
+      "typeVersion": 1,
+      "id": "3fa7b581-cd17-44d3-9d97-8124d340a260",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "## 📨 Send a text message\nPurpose: Sends the AI Agent’s advice back to the user.\nHow it works: Formats the AI’s JSON output into a friendly message, inserting playlist link, activities, and motivational note.",
+        "height": 224,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1280,
+        -464
+      ],
+      "typeVersion": 1,
+      "id": "ab4b217c-1087-49f5-ad87-2ab6b0349569",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "## 📥 Append row in sheet\nPurpose: Logs the user’s new mood entry for future reference.\nHow it works: Adds the mood score, major task, and additional comments to a Google Sheet named after the chat_id.",
+        "height": 240,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1552,
+        -480
+      ],
+      "typeVersion": 1,
+      "id": "baa0d82a-fa86-4b9a-8624-f7c58418c308",
+      "name": "Sticky Note7"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Search records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "If the message sent is new mood/mood",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search records": {
+      "main": [
+        [
+          {
+            "node": "Send message and wait for response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If the message sent is new mood/mood": {
+      "main": [
+        [
+          {
+            "node": "renaming chat_id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "renaming chat_id": {
+      "main": [
+        [
+          {
+            "node": "Search records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message and wait for response": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search playlists by keyword in Spotify": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "9927c395-2f1a-487f-978a-31be93efa15a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ecfd5993d3450bf378cd221af5d3e06363a2b84035b59eb8d7b2da12ababa571"
+  },
+  "id": "G5N9rFlhUZ6EuoQv",
+  "tags": []
+}

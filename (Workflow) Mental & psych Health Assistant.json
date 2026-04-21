@@ -1,0 +1,1018 @@
+{
+  "name": "(Workflow) Mental & psych Health Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Mental & Psych Health Assistant\nGoal: Act as a mood journal and health prompt.\n\nLog mood entries: “I feel good/bad today”\n\nReturn:\n\nPast mood patterns\n\nMeditation prompts\n\nMedication reminders and advice\n\nSuggestions based on how user feels",
+        "height": 432,
+        "width": 256,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -944,
+        -144
+      ],
+      "typeVersion": 1,
+      "id": "db76c8ed-1ac5-4386-9c61-b2b6da8079dc",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -400,
+        -16
+      ],
+      "id": "ecb1869e-dcf2-4436-850e-c5b212fcff1c",
+      "name": "Telegram Trigger",
+      "webhookId": "54e61a75-fdcd-4600-91ca-b75880372932",
+      "credentials": {
+        "telegramApi": {
+          "id": "dh5LiAaDSisPomDr",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "applxCbZcBtijbVcu",
+          "mode": "list",
+          "cachedResultName": "Mental & Physical Health Assistant ",
+          "cachedResultUrl": "https://airtable.com/applxCbZcBtijbVcu"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblRTt7TgrmCH51A3",
+          "mode": "list",
+          "cachedResultName": "User info",
+          "cachedResultUrl": "https://airtable.com/applxCbZcBtijbVcu/tblRTt7TgrmCH51A3"
+        },
+        "filterByFormula": "={{\"IF(FIND('\" + $json.message.chat.id + \"', {chat_id}), TRUE(), FALSE())\"}}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        256,
+        -240
+      ],
+      "id": "8d517b20-f299-4429-b228-4d5a1fc0d6e9",
+      "name": "Search records",
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "qe23kIqfqvbD9zFV",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5bf79ffa-04d0-4f15-8e42-94051b34b68c",
+              "leftValue": "={{ $json.recordExists }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        704,
+        -240
+      ],
+      "id": "f98268d8-c6eb-4365-b619-326ce7ebd809",
+      "name": "If user exist",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "applxCbZcBtijbVcu",
+          "mode": "list",
+          "cachedResultName": "Mental & Physical Health Assistant ",
+          "cachedResultUrl": "https://airtable.com/applxCbZcBtijbVcu"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblRTt7TgrmCH51A3",
+          "mode": "list",
+          "cachedResultName": "User info",
+          "cachedResultUrl": "https://airtable.com/applxCbZcBtijbVcu/tblRTt7TgrmCH51A3"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $json.message.from.id.toString() }}",
+            "first_name": "={{ $json.message.chat.first_name }}",
+            "time_zone": "={{ $today }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "first_name",
+              "displayName": "first_name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "time_zone",
+              "displayName": "time_zone",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "current_mood",
+              "displayName": "current_mood",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "array",
+              "options": [],
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1152,
+        -256
+      ],
+      "id": "fee7f381-5a24-4f0e-a8ae-de9e602b5439",
+      "name": "Create a record",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "qe23kIqfqvbD9zFV",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "documentId": {
+          "__rl": true,
+          "value": "1Ju8dQp-IvA2WRFMkHM4tUCdGSluy9XXJ80lfuIpLtBk",
+          "mode": "list",
+          "cachedResultName": "Mental & Physical Health Assistant ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ju8dQp-IvA2WRFMkHM4tUCdGSluy9XXJ80lfuIpLtBk/edit?usp=drivesdk"
+        },
+        "title": "={{ String($('Telegram Trigger').item.json.message.from.id) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        1152,
+        -64
+      ],
+      "id": "8f552b3b-eee9-4b00-a0df-ad06778660dc",
+      "name": "Create new user sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "htbKCSSRj6fNriXP",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "keep": "lastItems"
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        176,
+        816
+      ],
+      "id": "2b7242f8-5d63-4760-92c9-cfe88e048628",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "jsCode": "return { batchNumber: $input.first().json.row_number};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        816
+      ],
+      "id": "11012171-6164-44f0-99b9-de38c63fb371",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1W0OkkV5osVdEsYxCshiDcKN49TDASqyz-gnwFeMTjNA",
+          "mode": "list",
+          "cachedResultName": "Chat IDs for Mental & Physical Health ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1W0OkkV5osVdEsYxCshiDcKN49TDASqyz-gnwFeMTjNA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Chat_id",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1W0OkkV5osVdEsYxCshiDcKN49TDASqyz-gnwFeMTjNA/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "User_IDs": "={{ $json.message.from.id }}"
+          },
+          "matchingColumns": [
+            "5403300321"
+          ],
+          "schema": [
+            {
+              "id": "User_IDs",
+              "displayName": "User_IDs",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        1152,
+        128
+      ],
+      "id": "d5b4e791-1efa-41d0-b7c8-be8464f3e4e0",
+      "name": "Add new chat ID",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "htbKCSSRj6fNriXP",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -272,
+        752
+      ],
+      "id": "a1226b85-4f6c-46ee-8ee0-9bdaec9abc39",
+      "name": "Daily user message trigger"
+    },
+    {
+      "parameters": {
+        "content": "## Limit and code nodes:\n\nThe essence of the Limit and Code nodes are to pick the row number of the last input, so we can dynamically update the Loop chat IDs individually node\n\n",
+        "height": 176,
+        "width": 336,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        176,
+        960
+      ],
+      "typeVersion": 1,
+      "id": "b5653d16-4cec-4ca2-89a6-16edd9e12724",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1W0OkkV5osVdEsYxCshiDcKN49TDASqyz-gnwFeMTjNA",
+          "mode": "list",
+          "cachedResultName": "Chat IDs for Mental & Physical Health ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1W0OkkV5osVdEsYxCshiDcKN49TDASqyz-gnwFeMTjNA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Chat_id",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1W0OkkV5osVdEsYxCshiDcKN49TDASqyz-gnwFeMTjNA/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        -48,
+        752
+      ],
+      "id": "452f8f51-3e82-479f-88b9-62d5eb5ec429",
+      "name": "Get all Chat IDs in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "htbKCSSRj6fNriXP",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "batchSize": "={{ $json.batchNumber }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        848,
+        752
+      ],
+      "id": "ddf205c0-2170-4785-96ab-9ce711bccf33",
+      "name": "Loop chat IDs individually"
+    },
+    {
+      "parameters": {
+        "mode": "chooseBranch",
+        "useDataOfInput": 2
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        624,
+        672
+      ],
+      "id": "7b8fa63e-a281-4535-a323-ca29b7f51c4b",
+      "name": "Combining"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Merge').item.json.message.chat.id }}",
+        "text": "=Your records have been previously added :) You will be contacted soon to check your mood\n\nDo you want to submit a new mood now? Send /newMood",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        928,
+        -288
+      ],
+      "id": "479806f4-98a1-42cd-b446-cded4e2bce6d",
+      "name": "message to existing user",
+      "webhookId": "cee214f3-1b8f-4032-9a24-a510ebf0c0be",
+      "credentials": {
+        "telegramApi": {
+          "id": "dh5LiAaDSisPomDr",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('If message sent is /start').item.json.message.from.id }}",
+        "text": "=Your record have been successfully added :). You will be contacted soon to check your mood\n\nDo you want to submit a new mood now? Send /mood",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1376,
+        128
+      ],
+      "id": "0b650a8d-c6bc-4bb8-a8c9-f20f49a3c2d5",
+      "name": "message to new user",
+      "webhookId": "cee214f3-1b8f-4032-9a24-a510ebf0c0be",
+      "credentials": {
+        "telegramApi": {
+          "id": "dh5LiAaDSisPomDr",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "560dcb38-bd6e-4516-828d-fb41bf59249d",
+              "name": "=recordExists",
+              "value": "={{ $json.id ? true : false }}\n",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        -240
+      ],
+      "id": "79df6662-00d0-4c0b-92f9-d7057b88290f",
+      "name": "Convert output to true/false"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "bb534e6d-50a3-441b-9754-e96364b141f8",
+              "leftValue": "={{ $json.message.text }}",
+              "rightValue": "/start",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "395f3e5b-a9ad-497b-8145-e74ffc06f444",
+              "leftValue": "={{ $json.message.text }}",
+              "rightValue": "/Start",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -176,
+        -16
+      ],
+      "id": "1760166d-a114-40e8-9529-bd9e83754595",
+      "name": "If message sent is /start"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "You have sent a wrong command.\nTo check if your data has been updated please send /start\nTo submit a new mood, please send /newMood\nTo update your mood, please send /mood",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        384,
+        160
+      ],
+      "id": "98e6f879-d873-4421-b804-2fba596c795f",
+      "name": "response to wrong command",
+      "webhookId": "7c61a3c6-b921-4bef-85a6-9e7ff8428ed8",
+      "credentials": {
+        "telegramApi": {
+          "id": "dh5LiAaDSisPomDr",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "chooseBranch",
+        "useDataOfInput": 2
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        928,
+        -64
+      ],
+      "id": "74cc5d6d-6a1a-498b-aa7f-d1cbda2c82d9",
+      "name": "Send new user data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "92795cbe-5838-4027-bd51-baa93e440663",
+              "leftValue": "={{ $json.message.text }}",
+              "rightValue": "/mood",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "0e341904-f727-45b8-bc68-27cc48dadabd",
+              "leftValue": "={{ $json.message.text }}",
+              "rightValue": "/newMood",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "581b90e5-59c5-4b9d-9c91-d2bc899bcee6",
+              "leftValue": "={{ $json.message.text }}",
+              "rightValue": "/Mood",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        32,
+        80
+      ],
+      "id": "aebb133d-9251-4b94-b254-50b277244977",
+      "name": "If the message is not /mood or /newMood"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "G5N9rFlhUZ6EuoQv",
+          "mode": "list",
+          "cachedResultName": "AI AGENT PROJECT  — (Agent) Mental & psych Health Assistant"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1168,
+        768
+      ],
+      "id": "71b44cb1-ae18-4ecf-9435-af1acec491f8",
+      "name": "Execute Workflow"
+    },
+    {
+      "parameters": {
+        "content": "## Telegram Trigger\n\nWhat it does: Listens for incoming messages from your Telegram bot.\nHow it works: Activated whenever a user sends a message; passes the message data (chat ID, text, etc.) to the workflow.",
+        "height": 224,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -480,
+        -256
+      ],
+      "typeVersion": 1,
+      "id": "5ecfec43-f1c3-4441-9b40-5353e5743322",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## if message sent is /start\n\nWhat it does: Checks if the incoming Telegram message is “/start” (case-sensitive for /start or /Start).",
+        "height": 192,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -208,
+        -240
+      ],
+      "typeVersion": 1,
+      "id": "54654745-2c43-4f5d-922a-8d20b27ea508",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## Search records\n\nWhat it does: Looks up the user in Airtable to see if they already exist.\nHow it works: Runs a search on the User info table, filtering by chat_id from the incoming Telegram message.",
+        "height": 224
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        160,
+        -496
+      ],
+      "typeVersion": 1,
+      "id": "0c512e3f-381c-40da-87a3-3910a39fc60a",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "## Convert output to true/false\n\nWhat it does: Converts Airtable search results into a simple true or false flag.\nHow it works: If a record ID is found, sets recordExists = true; otherwise, false.",
+        "height": 240,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        416,
+        -512
+      ],
+      "typeVersion": 1,
+      "id": "835496b2-0d13-4da3-9fb4-55ef5d685282",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "## If user exist\n\nWhat it does: Decides whether the user is already in the database.\nHow it works: If recordExists = true, sends them a “you already exist” message; otherwise sends them down the new-user registration branch.",
+        "height": 240,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        672,
+        -512
+      ],
+      "typeVersion": 1,
+      "id": "f2721cd0-47e0-408d-a13f-992c9d611cec",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Send new user data (Merge node)\n\nWhat it does: Collects and sends new user data to multiple outputs.\nHow it works: Combines workflow branches so user data can be pushed to Airtable, Google Sheets, and chat ID logs at the same time.",
+        "height": 272,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        640,
+        -80
+      ],
+      "typeVersion": 1,
+      "id": "86fbd92f-a52d-4692-9991-02e65d152806",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "## Get all Chat IDs in sheet\n\nWhat it does: Fetches the list of all stored Telegram Chat IDs from Google Sheets.\nHow it works: Reads from the Chat_id sheet in the connected Google Sheet, pulling every row of IDs.",
+        "height": 272,
+        "width": 208,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -112,
+        480
+      ],
+      "typeVersion": 1,
+      "id": "fc93f254-1bcf-4a0f-9a64-f93a384b7cdb",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "content": "## Combining\n\nHow it works: Joins two data streams which are Get all Chat IDs in sheet and code so that the loop knows both who to message and how many to message respectively.",
+        "height": 208,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        560,
+        464
+      ],
+      "typeVersion": 1,
+      "id": "e8ac00f1-fc07-4c95-8acf-2d1aeba72fae",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "content": "## Loop chat IDs individually\n\nWhat it does: Processes Chat IDs one by one.\n",
+        "width": 208,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        800,
+        912
+      ],
+      "typeVersion": 1,
+      "id": "5201e06e-b6d1-4691-89d2-af00a2752e48",
+      "name": "Sticky Note10"
+    },
+    {
+      "parameters": {
+        "content": "## Execute Workflow\n\nWhat it does: Calls another workflow (Agent) to actually message users.\nHow it works: Runs the AI Agent Project – Mental & Psych Health Assistant workflow for each Chat ID.\n",
+        "height": 288,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1136,
+        464
+      ],
+      "typeVersion": 1,
+      "id": "3bbe6e99-797b-4332-82f3-29bb1ced5247",
+      "name": "Sticky Note13"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "If message sent is /start",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search records": {
+      "main": [
+        [
+          {
+            "node": "Convert output to true/false",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If user exist": {
+      "main": [
+        [
+          {
+            "node": "message to existing user",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send new user data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Combining",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Loop chat IDs individually",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add new chat ID": {
+      "main": [
+        [
+          {
+            "node": "message to new user",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily user message trigger": {
+      "main": [
+        [
+          {
+            "node": "Get all Chat IDs in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get all Chat IDs in sheet": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Combining",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Loop chat IDs individually": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Execute Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combining": {
+      "main": [
+        [
+          {
+            "node": "Loop chat IDs individually",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create new user sheet": {
+      "main": [
+        []
+      ]
+    },
+    "message to new user": {
+      "main": [
+        []
+      ]
+    },
+    "Convert output to true/false": {
+      "main": [
+        [
+          {
+            "node": "If user exist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If message sent is /start": {
+      "main": [
+        [
+          {
+            "node": "Search records",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send new user data",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "If the message is not /mood or /newMood",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send new user data": {
+      "main": [
+        [
+          {
+            "node": "Create new user sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Add new chat ID",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Create a record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If the message is not /mood or /newMood": {
+      "main": [
+        [],
+        [
+          {
+            "node": "response to wrong command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d932e9e2-c76e-40af-9c00-3408812f2784",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ecfd5993d3450bf378cd221af5d3e06363a2b84035b59eb8d7b2da12ababa571"
+  },
+  "id": "j85JXvfUJuo8QHuq",
+  "tags": []
+}

@@ -1,0 +1,312 @@
+{
+  "name": "FETCH SOCIAL, SPAM AND PROMOTIONS",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "delete",
+        "messageId": "={{ $json.id }}"
+      },
+      "id": "035dbfd7-376e-49e5-a639-dbefa153a00b",
+      "name": "Delete All Mails",
+      "type": "n8n-nodes-base.gmail",
+      "position": [
+        208,
+        240
+      ],
+      "webhookId": "b1e6a886-f0ae-479a-a25c-37a6bd9b6c65",
+      "typeVersion": 2.1,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7RB5XokLP1H0k0Un",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 📧 Gmail Setup\n1. Make sure all Gmail nodes use valid and connected Gmail OAuth2 credentials.\n2. To delete different email categories, adjust the labels in each Gmail node:\n   - 'Get all SPAM emails' → label: SPAM\n   - 'Get all Social' → label: CATEGORY_SOCIAL\n   - 'Get all Promotions' → label: CATEGORY_PROMOTIONS\n",
+        "height": 740,
+        "width": 500
+      },
+      "id": "92d16d33-de66-46e0-903e-367d8e039764",
+      "name": "Adjustments",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -656,
+        -144
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## ⏰ Scheduled Trigger\n- This workflow runs automatically every 3 days.\n- You can change the interval in the \"Trigger Every Three Days\" node to suit your needs.\n",
+        "height": 240,
+        "width": 360
+      },
+      "id": "c8e0f0ee-872a-467d-8c2b-6126bca798f6",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -816,
+        160
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## 🔀 Merge & Prepare IDs\n- The \"Merge\" node combines results from all three Gmail nodes (SPAM, Social, Promotions).\n- \"Split Out\" node splits the list so each email ID can be processed individually.\n",
+        "height": 240,
+        "width": 420
+      },
+      "id": "b59087fb-d3d0-46e5-a466-02d99535a651",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -400,
+        160
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## 🗑️ Delete Emails\n- The \"Delete All Mails\" node deletes emails using their message IDs.\n- Double-check the labels in earlier steps to avoid accidentally deleting important emails.\n",
+        "height": 240,
+        "width": 420
+      },
+      "id": "353cd6be-6e2e-4ef3-8099-74c586e10548",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        48,
+        160
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "id",
+        "options": {}
+      },
+      "id": "df0b3006-83c5-4afb-bbad-55887090dbd0",
+      "name": "Split Email IDs (One per item)",
+      "type": "n8n-nodes-base.splitOut",
+      "position": [
+        -16,
+        240
+      ],
+      "typeVersion": 1,
+      "alwaysOutputData": true,
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "returnAll": true,
+        "filters": {
+          "labelIds": [
+            "CATEGORY_PROMOTIONS"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -464,
+        48
+      ],
+      "id": "1eae480e-c610-46a4-bfad-ad262e651918",
+      "name": "Gmail PROMOTIONS ",
+      "webhookId": "f205a25e-b930-458b-b7f3-3ba4d8dd7eec",
+      "alwaysOutputData": true,
+      "notesInFlow": true,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7RB5XokLP1H0k0Un",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "returnAll": true,
+        "filters": {
+          "labelIds": [
+            "CATEGORY_SOCIAL"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -464,
+        240
+      ],
+      "id": "53930d9e-d4c0-4c80-94d4-5035d644de2d",
+      "name": "Gmail SOCIAL ",
+      "webhookId": "3a1860f3-457e-4aa8-9f6a-5035d8f81d73",
+      "notesInFlow": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7RB5XokLP1H0k0Un",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "returnAll": true,
+        "filters": {
+          "labelIds": [
+            "SPAM"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -464,
+        448
+      ],
+      "id": "13db44c5-695e-4e57-8787-784a4a303653",
+      "name": "Gmail SPAM",
+      "webhookId": "f205a25e-b930-458b-b7f3-3ba4d8dd7eec",
+      "alwaysOutputData": true,
+      "notesInFlow": true,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7RB5XokLP1H0k0Un",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -240,
+        240
+      ],
+      "id": "e78805c8-67f0-47c4-b524-4267680dfc16",
+      "name": "Merge",
+      "alwaysOutputData": true,
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "daysInterval": 2,
+              "triggerAtHour": 16
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -688,
+        240
+      ],
+      "id": "419398b0-d2b5-41ec-9e42-37e921d2ea96",
+      "name": "Schedule Trigger",
+      "notesInFlow": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Split Email IDs (One per item)": {
+      "main": [
+        [
+          {
+            "node": "Delete All Mails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail SOCIAL ": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Gmail PROMOTIONS ": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail SPAM": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Split Email IDs (One per item)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Gmail PROMOTIONS ",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Gmail SOCIAL ",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Gmail SPAM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "9191d2e6-dafd-4366-a90f-b0e8dc1af41d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ecfd5993d3450bf378cd221af5d3e06363a2b84035b59eb8d7b2da12ababa571"
+  },
+  "id": "sdvh6D0DRNlgJBGm",
+  "tags": []
+}

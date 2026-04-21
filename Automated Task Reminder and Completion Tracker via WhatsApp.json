@@ -1,0 +1,568 @@
+{
+  "name": "Automated Task Reminder and Completion Tracker via WhatsApp",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "df45f613-cbd2-4da8-af55-bee70ee98d61",
+      "name": "Check Tasks Every Hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        1520,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "spreadsheetId",
+              "value": "<__PLACEHOLDER_VALUE__Google Sheets Spreadsheet ID__>",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "sheetName",
+              "value": "<__PLACEHOLDER_VALUE__Sheet Name (e.g., Tasks)__>",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "followUpDelayHours",
+              "value": 24,
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "6efff174-4765-42ec-9af9-3adaef01a68c",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1744,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Workflow Configuration').first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Workflow Configuration').first().json.sheetName }}"
+        },
+        "options": {
+          "dataLocationOnSheet": {
+            "values": {
+              "rangeDefinition": "specifyRange"
+            }
+          }
+        }
+      },
+      "id": "cdc20985-dcce-48fd-8ee7-d2b43c4ef427",
+      "name": "Get Pending Tasks",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1968,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $itemMatching(0) }}",
+              "operator": {
+                "type": "object",
+                "operation": "exists"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "700fa92c-4bd1-46d0-a5d4-e0583e957730",
+      "name": "Check If Tasks Exist",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2192,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Process these pending tasks: {{ $json }}",
+        "options": {
+          "systemMessage": "You are a task reminder assistant that helps people stay on track with their tasks.\n\nYour responsibilities:\n1. Review the pending tasks provided (tasks where Status is not \"Done\")\n2. For each pending task, send a WhatsApp message to the assigned person\n3. Use the WhatsApp Tool to send messages with the task details\n4. Keep messages friendly and professional\n\nMessage format:\nHi [Person Name]! \n\nJust a friendly reminder about your task:\n📋 Task: [Task Name]\n📅 Due: [Due Date]\n\nLet me know if you need any help!\n\nIMPORTANT: Only process tasks where the Status column is NOT \"Done\"."
+        }
+      },
+      "id": "9517b9db-5665-41c7-8fb0-a62afc4430c9",
+      "name": "Task Reminder Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        2544,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "id": "5dabd094-5734-4d8b-9c36-a727fa27bb08",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2416,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.taskId || 'task_reminder_' + $now.format('yyyy-MM-dd') }}"
+      },
+      "id": "67d668d7-0fda-4eac-b33a-acd64c0bc282",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        2544,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "recipientPhoneNumber": "={{ $fromAI('phoneNumber', 'The phone number of the person to message', 'string') }}",
+        "textBody": "={{ $fromAI('message', 'The reminder message to send', 'string') }}",
+        "additionalFields": {}
+      },
+      "id": "8c784882-a285-4ff8-a63a-09433e119e7c",
+      "name": "WhatsApp Tool",
+      "type": "n8n-nodes-base.whatsAppTool",
+      "typeVersion": 1.1,
+      "position": [
+        2672,
+        272
+      ],
+      "webhookId": "683d4fc7-b9f6-4d2d-bcee-7a06697444fe"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $fromAI('spreadsheetId', 'The Google Sheets spreadsheet ID', 'string') }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $fromAI('sheetName', 'The sheet name', 'string') }}"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Status": "={{ $fromAI('status', 'The new status value', 'string') }}"
+          },
+          "matchingColumns": [
+            "={{ $fromAI('rowId', 'The row number to update', 'string') }}"
+          ],
+          "schema": [
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2e3e796e-e65d-434e-82c0-97a30970c0c1",
+      "name": "Google Sheets Tool",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        2800,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "amount": "={{ $('Workflow Configuration').first().json.followUpDelayHours }}",
+        "unit": "hours"
+      },
+      "id": "a7b1d5ec-f6d9-48c2-997c-690b0f312842",
+      "name": "Wait Before Follow-up",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3008,
+        48
+      ],
+      "webhookId": "cb488d7b-fbc5-47e5-a1a7-b33a4e8766e1"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "id": "7a5e4c35-d472-424d-802f-406af4fc5543",
+      "name": "WhatsApp Response Trigger",
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        3008,
+        240
+      ],
+      "webhookId": "32843bf8-6eb1-4fd9-9543-1a62e1ea7442"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Check task status and handle response: {{ $json }}",
+        "options": {
+          "systemMessage": "You are a follow-up assistant that checks on task completion and updates the task management system.\n\nYour responsibilities:\n1. After the wait period, check if the task has been marked as \"Done\" in Google Sheets\n2. If NOT done, send a follow-up WhatsApp message asking if the task is complete\n3. When you receive a WhatsApp response:\n   - If the person confirms completion (yes/done/completed), update the task Status to \"Done\" in Google Sheets\n   - If they say no or need more time, acknowledge and offer support\n4. Use the Google Sheets Tool to check and update task status\n5. Use the WhatsApp Tool to send follow-up messages\n\nFollow-up message format:\nHi [Person Name]!\n\nI wanted to check in on your task:\nTask: [Task Name]\n\nHave you completed it? Please reply with \"Yes\" or \"No\".\n\nIMPORTANT:\n- Always check the current task status before sending follow-ups\n- Only send follow-ups for tasks that are still not marked \"Done\"\n- When updating status, use the exact row number from the sheet"
+        }
+      },
+      "id": "24503551-cbf0-41e4-8798-d1f2864f573d",
+      "name": "Follow-up Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        3360,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "id": "4f59d6ea-c3a6-4915-92fa-69b12a9f1684",
+      "name": "OpenAI Chat Model for Follow-up",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        3232,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.from || $json.taskId || 'follow_up_' + $now.format('yyyy-MM-dd') }}"
+      },
+      "id": "0862f132-9728-4550-9ad9-f917f1b059ac",
+      "name": "Follow-up Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        3360,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "recipientPhoneNumber": "={{ $fromAI('phoneNumber', 'The phone number of the person to message', 'string') }}",
+        "textBody": "={{ $fromAI('message', 'The follow-up message to send', 'string') }}",
+        "additionalFields": {}
+      },
+      "id": "1418a6d3-6d15-4922-9208-7fef63f0943d",
+      "name": "WhatsApp Tool for Follow-up",
+      "type": "n8n-nodes-base.whatsAppTool",
+      "typeVersion": 1.1,
+      "position": [
+        3488,
+        368
+      ],
+      "webhookId": "dc50ffdb-7eb8-488f-8602-26b84c52bea5"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $fromAI('spreadsheetId', 'The Google Sheets spreadsheet ID', 'string') }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $fromAI('sheetName', 'The sheet name', 'string') }}"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Status": "={{ $fromAI('status', 'The new status value', 'string') }}"
+          },
+          "matchingColumns": [
+            "={{ $fromAI('rowId', 'The row number to update', 'string') }}"
+          ]
+        },
+        "options": {}
+      },
+      "id": "f1193f21-8102-475b-8ec7-63cb00860fe9",
+      "name": "Google Sheets Tool for Follow-up",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        3616,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## ⚙️ How to Setup\n\nWorkflow Configuration node - Set your Google Sheets details:\n\nspreadsheetId: Your Google Sheets Spreadsheet ID\nsheetName: Sheet Name (e.g., Tasks)\nGoogle Sheets Structure - Your sheet should have these columns:\n\nTask Name\nAssigned Person Name\nPhone Number (in WhatsApp format, e.g., +1234567890)\nDue Date\nStatus (values: \"Done\" or empty/other)\nRow ID (optional, for tracking)\nWhatsApp Business API - Configure WhatsApp credentials in:\n\nWhatsApp Tool nodes\nWhatsApp Response Trigger node\nOpenAI API - Set up OpenAI credentials in both OpenAI Chat Model nodes\n\nActivate the workflow - The schedule trigger will check for pending tasks every hour\n\nHow it works:\n\nEvery hour, the workflow reads your Google Sheets for tasks where Status ≠ \"Done\"\nThe Task Reminder Agent sends WhatsApp messages to assigned people\nAfter 24 hours (configurable), the Follow-up Agent checks if tasks are still pending\nIf pending, it sends a follow-up message asking for completion status\nWhen someone replies \"Yes\" via WhatsApp, the agent updates the task Status to \"Done\" in Google Sheets\nLet me know if you'd like to adjust anything.",
+        "height": 640,
+        "width": 816
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1472,
+        -848
+      ],
+      "typeVersion": 1,
+      "id": "c7121f07-583d-4d47-910d-b523eac8d1ff",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Complete these steps before executing your workflow:\n\n\nGet Pending Tasks: Credentials for Google Sheets are not set\n\nOpenAI Chat Model: Credentials for OpenAI Chat Model are not set\n\nWhatsApp Tool: Parameter \"Sender Phone Number (or ID)\" is required\n\nWhatsApp Tool: Credentials for WhatsApp Business Cloud Tool are not set\n\nGoogle Sheets Tool: Credentials for Google Sheets Tool are not set\n\nWhatsApp Response Trigger: Credentials for WhatsApp Trigger are not set\n\nOpenAI Chat Model for Follow-up: Credentials for OpenAI Chat Model are not set\n\nWhatsApp Tool for Follow-up: Parameter \"Sender Phone Number (or ID)\" is required\n\nWhatsApp Tool for Follow-up: Credentials for WhatsApp Business Cloud Tool are not set\n\nGoogle Sheets Tool for Follow-up: Credentials for Google Sheets Tool are not set\nWorkflow Configuration: Update \"Google Sheets Spreadsheet ID\" parameter\nWorkflow Configuration: Update \"Sheet Name (e.g., Tasks)\" parameter",
+        "height": 544,
+        "width": 672
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2832,
+        -784
+      ],
+      "typeVersion": 1,
+      "id": "898c1bd9-e158-4955-a656-04e7d4d13921",
+      "name": "Sticky Note1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Check Tasks Every Hour": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Get Pending Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Pending Tasks": {
+      "main": [
+        [
+          {
+            "node": "Check If Tasks Exist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check If Tasks Exist": {
+      "main": [
+        [
+          {
+            "node": "Task Reminder Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Task Reminder Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Task Reminder Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Task Reminder Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Task Reminder Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Task Reminder Agent": {
+      "main": [
+        [
+          {
+            "node": "Wait Before Follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Before Follow-up": {
+      "main": [
+        [
+          {
+            "node": "Follow-up Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Response Trigger": {
+      "main": [
+        [
+          {
+            "node": "Follow-up Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model for Follow-up": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Follow-up Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Follow-up Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Follow-up Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Tool for Follow-up": {
+      "ai_tool": [
+        [
+          {
+            "node": "Follow-up Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets Tool for Follow-up": {
+      "ai_tool": [
+        [
+          {
+            "node": "Follow-up Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4d41b263-b9f9-47af-9774-00c843d2c825",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "40061b48673778683efb5944374f4f6e8a0e2da6864da7da521f5cba7023f41f"
+  },
+  "id": "oINitGXtevyrIFuy",
+  "tags": []
+}

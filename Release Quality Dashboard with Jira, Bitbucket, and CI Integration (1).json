@@ -1,0 +1,372 @@
+{
+  "name": "Release Quality Dashboard with Jira, Bitbucket, and CI Integration",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "eec6df0f-b3e4-48de-822f-0979bb3bcf4e",
+      "name": "Schedule Dashboard Update",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -144,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "jiraProject",
+              "value": "<__PLACEHOLDER_VALUE__Jira project key (e.g., PROJ)__>",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "jiraJql",
+              "value": "priority = Critical AND status != Closed",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "bitbucketWorkspace",
+              "value": "<__PLACEHOLDER_VALUE__Bitbucket workspace name__>",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "bitbucketRepo",
+              "value": "<__PLACEHOLDER_VALUE__Bitbucket repository name__>",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "bitbucketBranch",
+              "value": "main",
+              "type": "string"
+            },
+            {
+              "id": "id-6",
+              "name": "ciPipelineUrl",
+              "value": "<__PLACEHOLDER_VALUE__CI pipeline API endpoint URL__>",
+              "type": "string"
+            },
+            {
+              "id": "id-7",
+              "name": "slackChannel",
+              "value": "<__PLACEHOLDER_VALUE__Slack channel ID or name__>",
+              "type": "string"
+            },
+            {
+              "id": "id-8",
+              "name": "confluencePageId",
+              "value": "<__PLACEHOLDER_VALUE__Confluence page ID to update__>",
+              "type": "string"
+            },
+            {
+              "id": "id-9",
+              "name": "confluenceSpaceKey",
+              "value": "<__PLACEHOLDER_VALUE__Confluence space key__>",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "35891c41-71d7-491c-a70c-a9b4f7bd2595",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        80,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "returnAll": true,
+        "options": {
+          "jql": "={{ $('Workflow Configuration').first().json.jiraJql }}"
+        }
+      },
+      "id": "8a85d22c-1a42-4f64-9ea2-5a3ad56729e5",
+      "name": "Get Critical Bugs from Jira",
+      "type": "n8n-nodes-base.jira",
+      "typeVersion": 1,
+      "position": [
+        304,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.bitbucket.org/2.0/repositories/{{ $('Workflow Configuration').first().json.bitbucketWorkspace }}/{{ $('Workflow Configuration').first().json.bitbucketRepo }}/commits/{{ $('Workflow Configuration').first().json.bitbucketBranch }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "bitbucketApi",
+        "options": {}
+      },
+      "id": "c86bddc1-74bb-4fb8-994f-321c32cad635",
+      "name": "Get Bitbucket Commits",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        304,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Workflow Configuration').first().json.ciPipelineUrl }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "edaed386-8f52-4f3f-aeb4-02bd18958c9c",
+      "name": "Get CI Pipeline Results",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        304,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get data from all three sources\nconst jiraData = $input.first().json;\nconst bitbucketData = $input.all()[1].json;\nconst ciData = $input.all()[2].json;\n\n// Count critical bugs from Jira\nconst criticalBugs = Array.isArray(jiraData) ? jiraData.length : (jiraData.issues ? jiraData.issues.length : 0);\n\n// Analyze Bitbucket commits for missing Jira IDs\nconst commits = bitbucketData.values || [];\nconst commitsWithoutJiraId = commits.filter(commit => {\n  const message = commit.message || '';\n  // Check if commit message contains Jira ticket pattern (e.g., PROJ-123)\n  return !/[A-Z]+-\\d+/.test(message);\n});\nconst commitsWithoutJiraIdCount = commitsWithoutJiraId.length;\nconst totalCommits = commits.length;\nconst commitsWithJiraIdPercent = totalCommits > 0 ? ((totalCommits - commitsWithoutJiraIdCount) / totalCommits * 100).toFixed(1) : 100;\n\n// Calculate test pass rate from CI data\nconst totalTests = ciData.total_tests || ciData.totalTests || 0;\nconst passedTests = ciData.passed_tests || ciData.passedTests || 0;\nconst testPassRate = totalTests > 0 ? (passedTests / totalTests * 100).toFixed(1) : 0;\n\n// Calculate Release Quality Score (0-100)\n// Formula: (Test Pass Rate * 0.5) + (Commits with Jira ID % * 0.3) + (Bug Score * 0.2)\n// Bug Score: 100 if 0 bugs, decreases by 10 per bug (min 0)\nconst bugScore = Math.max(0, 100 - (criticalBugs * 10));\nconst qualityScore = (\n  (parseFloat(testPassRate) * 0.5) +\n  (parseFloat(commitsWithJiraIdPercent) * 0.3) +\n  (bugScore * 0.2)\n).toFixed(1);\n\n// Determine release readiness status\nlet releaseStatus = 'Not Ready';\nlet statusEmoji = '🔴';\nif (qualityScore >= 90) {\n  releaseStatus = 'Ready to Release';\n  statusEmoji = '🟢';\n} else if (qualityScore >= 75) {\n  releaseStatus = 'Almost Ready';\n  statusEmoji = '🟡';\n} else if (qualityScore >= 60) {\n  releaseStatus = 'Needs Improvement';\n  statusEmoji = '🟠';\n}\n\nreturn {\n  qualityScore: parseFloat(qualityScore),\n  releaseStatus,\n  statusEmoji,\n  criticalBugs,\n  testPassRate: parseFloat(testPassRate),\n  totalTests,\n  passedTests,\n  failedTests: totalTests - passedTests,\n  totalCommits,\n  commitsWithoutJiraId: commitsWithoutJiraIdCount,\n  commitsWithJiraIdPercent: parseFloat(commitsWithJiraIdPercent),\n  timestamp: new Date().toISOString()\n};"
+      },
+      "id": "08d8ff75-dccf-4761-aaf5-35c72284af69",
+      "name": "Calculate Release Quality Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "slackMessage",
+              "value": "=*{{ $json.statusEmoji }} Release Quality Dashboard*\n\n*Overall Quality Score: {{ $json.qualityScore }}/100*\n*Status: {{ $json.releaseStatus }}*\n\n📊 *Metrics Breakdown:*\n\n🐛 *Critical Bugs:* {{ $json.criticalBugs }} open\n✅ *Test Pass Rate:* {{ $json.testPassRate }}% ({{ $json.passedTests }}/{{ $json.totalTests }} tests passed)\n🔗 *Commits with Jira ID:* {{ $json.commitsWithJiraIdPercent }}% ({{ $json.totalCommits - $json.commitsWithoutJiraId }}/{{ $json.totalCommits }} commits)\n\n_Last updated: {{ $json.timestamp }}_",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "confluenceContent",
+              "value": "=<h1>{{ $json.statusEmoji }} Release Quality Dashboard</h1><h2>Overall Quality Score: {{ $json.qualityScore }}/100</h2><p><strong>Status: {{ $json.releaseStatus }}</strong></p><h3>Metrics Breakdown</h3><ul><li><strong>Critical Bugs:</strong> {{ $json.criticalBugs }} open</li><li><strong>Test Pass Rate:</strong> {{ $json.testPassRate }}% ({{ $json.passedTests }}/{{ $json.totalTests }} tests passed)</li><li><strong>Failed Tests:</strong> {{ $json.failedTests }}</li><li><strong>Commits with Jira ID:</strong> {{ $json.commitsWithJiraIdPercent }}% ({{ $json.totalCommits - $json.commitsWithoutJiraId }}/{{ $json.totalCommits }} commits)</li><li><strong>Commits without Jira ID:</strong> {{ $json.commitsWithoutJiraId }}</li></ul><p><em>Last updated: {{ $json.timestamp }}</em></p>",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "b127a38d-6a9c-4b5e-b10c-0f1f271b90be",
+      "name": "Format Dashboard Summary",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        752,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Workflow Configuration').first().json.slackChannel }}"
+        },
+        "text": "={{ $json.slackMessage }}",
+        "otherOptions": {}
+      },
+      "id": "e47b290d-8514-4915-87ed-fdb07a7d3f3b",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        976,
+        160
+      ],
+      "webhookId": "6e6469ff-8301-4a75-b477-0e226e9f7965"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $('Workflow Configuration').first().json.confluencePageId ? 'https://your-domain.atlassian.net/wiki/rest/api/content/' + $('Workflow Configuration').first().json.confluencePageId : 'https://your-domain.atlassian.net/wiki/rest/api/content/' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "confluenceApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"version\": {\n    \"number\": {{ $json.version || 1 }}\n  },\n  \"title\": \"Release Quality Dashboard\",\n  \"type\": \"page\",\n  \"body\": {\n    \"storage\": {\n      \"value\": \"{{ $json.confluenceContent }}\",\n      \"representation\": \"storage\"\n    }\n  }\n}",
+        "options": {}
+      },
+      "id": "b46e42bc-4afe-4651-911b-47fe2f2d7aee",
+      "name": "Update Confluence Page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        976,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "content": " How to Setup\n\nWorkflow Configuration node - Fill in these placeholders:\n\nJira project key (e.g., PROJ)\nBitbucket workspace name\nBitbucket repository name\nCI pipeline API endpoint URL\nSlack channel ID or name\nConfluence page ID to update\nConfluence space key\nUpdate Confluence Page node - Replace your-domain in the URL with your actual Atlassian domain\n\nCI Pipeline Results - The Code node expects your CI API to return JSON with fields like total_tests/totalTests and passed_tests/passedTests. Adjust the field names in the Code node if your CI system uses different naming.\n\nThe workflow runs daily at 9:00 AM, fetches data from all three sources in parallel, calculates a weighted quality score (50% test pass rate, 30% commits with Jira IDs, 20% bug count), and posts formatted summaries to both Slack and Confluence.\n\nLet me know if you'd like to adjust anything.",
+        "height": 640,
+        "width": 368
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -864,
+        -176
+      ],
+      "typeVersion": 1,
+      "id": "7abecc45-be20-45c5-9dd1-2c377ef3d061",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Complete these steps before executing your workflow:\n\n\nGet Critical Bugs from Jira: Credentials for Jira Software are not set\n\nGet Bitbucket Commits: Credentials for 'Bitbucket API' are not set\n\nPost to Slack: Credentials for Slack are not set\nWorkflow Configuration: Update \"Jira project key (e.g., PROJ)\" parameter\nWorkflow Configuration: Update \"Bitbucket workspace name\" parameter\nWorkflow Configuration: Update \"Bitbucket repository name\" parameter\nWorkflow Configuration: Update \"CI pipeline API endpoint URL\" parameter\nWorkflow Configuration: Update \"Slack channel ID or name\" parameter\nWorkflow Configuration: Update \"Confluence page ID to update\" parameter\nWorkflow Configuration: Update \"Confluence space key\" parameter",
+        "height": 512,
+        "width": 384
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -160,
+        -304
+      ],
+      "typeVersion": 1,
+      "id": "308bef52-2864-4529-8424-e13e802a9b90",
+      "name": "Sticky Note1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Dashboard Update": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Get Critical Bugs from Jira",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Bitbucket Commits",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get CI Pipeline Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Critical Bugs from Jira": {
+      "main": [
+        [
+          {
+            "node": "Calculate Release Quality Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Bitbucket Commits": {
+      "main": [
+        [
+          {
+            "node": "Calculate Release Quality Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get CI Pipeline Results": {
+      "main": [
+        [
+          {
+            "node": "Calculate Release Quality Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Release Quality Score": {
+      "main": [
+        [
+          {
+            "node": "Format Dashboard Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Dashboard Summary": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Update Confluence Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "158c4966-2440-4c2c-b9c6-857dbc30b774",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "40061b48673778683efb5944374f4f6e8a0e2da6864da7da521f5cba7023f41f"
+  },
+  "id": "eUThfTD7bVkmEnMU",
+  "tags": []
+}

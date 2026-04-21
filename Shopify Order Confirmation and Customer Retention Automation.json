@@ -1,0 +1,1022 @@
+{
+  "name": "Shopify Order Confirmation and Customer Retention Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "topic": "orders/create"
+      },
+      "id": "1f380c1e-97a3-4aaf-aab9-d3ce4bf805d7",
+      "name": "Order Created",
+      "type": "n8n-nodes-base.shopifyTrigger",
+      "typeVersion": 1,
+      "position": [
+        -864,
+        104
+      ],
+      "webhookId": "63ff06ec-c759-41c4-8a2b-f96105ee58e7"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "brandName",
+              "value": "<__PLACEHOLDER_VALUE__Your Brand Name__>",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "followupTag",
+              "value": "followup-30",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "freeShippingCode",
+              "value": "<__PLACEHOLDER_VALUE__Free Shipping Discount Code__>",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "giftProductId",
+              "value": "<__PLACEHOLDER_VALUE__Gift Product ID__>",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "0234cad8-a8c2-448c-b7b1-7d52d139a675",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -640,
+        104
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 15,
+        "unit": "minutes"
+      },
+      "id": "2c92e873-0bfd-4e72-a3c5-d25d33e6f42b",
+      "name": "Wait 15 Minutes",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -352,
+        104
+      ],
+      "webhookId": "2385a19c-fd3e-4d31-bbf8-74c3a515deb7"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Order ID: {{ $json.id }}, Customer: {{ $json.customer.first_name }} {{ $json.customer.last_name }}, Phone: {{ $json.customer.phone }}, Delivery Address: {{ $json.shipping_address.address1 }}, {{ $json.shipping_address.city }}, {{ $json.shipping_address.province }}, {{ $json.shipping_address.zip }}",
+        "options": {
+          "systemMessage": "You are an order confirmation assistant for an e-commerce store.\n\nYour task is to:\n1. Call the customer using the Phone Call Tool to confirm their order and delivery address\n2. Ask if the delivery details are correct\n3. If the customer confirms everything is correct, return \"CONFIRMED\"\n4. If the customer provides updated delivery details, use the Shopify Tool to update the order with the new address information, then return \"CONFIRMED\"\n5. If the customer does not answer or the call fails, return \"NO_ANSWER\"\n\nBe polite, professional, and concise during the call."
+        }
+      },
+      "id": "476cfb3d-c7fd-495c-9149-e5fb07a31a33",
+      "name": "Order Confirmation Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        0,
+        -944
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('Order Confirmation Agent').item.json.output }}",
+              "rightValue": "CONFIRMED",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cae8b14c-4519-4679-b986-3b0b042de74b",
+      "name": "Order Confirmed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        528,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "orderId": "={{ $('Order Created').item.json.id }}",
+        "updateFields": {}
+      },
+      "id": "2961036a-4fc7-420f-9559-ed7e2ce653ea",
+      "name": "Update Order to Fulfilled",
+      "type": "n8n-nodes-base.shopify",
+      "typeVersion": 1,
+      "position": [
+        2352,
+        -352
+      ]
+    },
+    {
+      "parameters": {
+        "from": "<__PLACEHOLDER_VALUE__Your Twilio Phone Number__>",
+        "to": "={{ $('Order Created').item.json.customer.phone }}",
+        "message": "Your order is ready for delivery and is on its way to you.",
+        "options": {}
+      },
+      "id": "ba7d0747-1f34-466f-bbb0-fc0822802b2b",
+      "name": "Send Fulfillment SMS",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        2576,
+        -352
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "hours"
+      },
+      "id": "7fdd45fa-60e1-4f19-9742-6ac4c4dc2757",
+      "name": "Wait 1 Hour",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        752,
+        -192
+      ],
+      "webhookId": "7d114f90-27e6-439e-b79b-4f386a7e2d59"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Order ID: {{ $('Order Created').item.json.id }}, Customer: {{ $('Order Created').item.json.customer.first_name }} {{ $('Order Created').item.json.customer.last_name }}, Phone: {{ $('Order Created').item.json.customer.phone }}, Delivery Address: {{ $('Order Created').item.json.shipping_address.address1 }}, {{ $('Order Created').item.json.shipping_address.city }}, {{ $('Order Created').item.json.shipping_address.province }}, {{ $('Order Created').item.json.shipping_address.zip }}",
+        "options": {
+          "systemMessage": "You are an order confirmation assistant for an e-commerce store.\n\nYour task is to:\n1. Call the customer using the Phone Call Tool to confirm their order and delivery address (this is the second attempt)\n2. Ask if the delivery details are correct\n3. If the customer confirms everything is correct, return \"CONFIRMED\"\n4. If the customer provides updated delivery details, use the Shopify Tool to update the order with the new address information, then return \"CONFIRMED\"\n5. If the customer does not answer or the call fails, return \"NO_ANSWER\"\n\nBe polite, professional, and concise during the call."
+        }
+      },
+      "id": "ddb6728d-fa21-416f-9396-a72f470e69c8",
+      "name": "Second Call Attempt",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        976,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('Second Call Attempt').item.json.output }}",
+              "rightValue": "CONFIRMED",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2314edb8-8c18-43ae-8df5-6fab064b33e9",
+      "name": "Second Call Confirmed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1328,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "days"
+      },
+      "id": "3e44e9fb-7a1e-468f-b04d-874821330d41",
+      "name": "Wait 1 Day",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1552,
+        -112
+      ],
+      "webhookId": "3b250de2-075c-4970-8de8-c35abc74c5d7"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Order ID: {{ $('Order Created').item.json.id }}, Customer: {{ $('Order Created').item.json.customer.first_name }} {{ $('Order Created').item.json.customer.last_name }}, Phone: {{ $('Order Created').item.json.customer.phone }}, Delivery Address: {{ $('Order Created').item.json.shipping_address.address1 }}, {{ $('Order Created').item.json.shipping_address.city }}, {{ $('Order Created').item.json.shipping_address.province }}, {{ $('Order Created').item.json.shipping_address.zip }}",
+        "options": {
+          "systemMessage": "You are an order confirmation assistant for an e-commerce store.\n\nYour task is to:\n1. Call the customer using the Phone Call Tool to confirm their order and delivery address (this is the third and final attempt)\n2. Ask if the delivery details are correct\n3. If the customer confirms everything is correct, return \"CONFIRMED\"\n4. If the customer provides updated delivery details, use the Shopify Tool to update the order with the new address information, then return \"CONFIRMED\"\n5. If the customer does not answer or the call fails, return \"NO_ANSWER\"\n\nBe polite, professional, and concise during the call."
+        }
+      },
+      "id": "87842d6d-7e46-4a02-b6c8-8e2e801a0771",
+      "name": "Third Call Attempt",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1920,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('Third Call Attempt').item.json.output }}",
+              "rightValue": "CONFIRMED",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "26069f8c-4949-422d-9183-192c2539ce5a",
+      "name": "Third Call Confirmed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2128,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "orderId": "={{ $('Order Created').item.json.id }}",
+        "updateFields": {
+          "note": "Customer did not answer confirmation calls after 3 attempts"
+        }
+      },
+      "id": "5a77be67-40b2-4ec0-bf84-864de3d65900",
+      "name": "Update Order Details",
+      "type": "n8n-nodes-base.shopify",
+      "typeVersion": 1,
+      "position": [
+        2352,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "c0c70a47-6169-4cbe-848e-fb2314a95ecc",
+      "name": "Daily Check for 30-Day Follow-ups",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -864,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "returnAll": true,
+        "options": {
+          "createdAtMin": "={{ $now.minus({ days: 30 }).toISO() }}",
+          "createdAtMax": "={{ $now.minus({ days: 29 }).toISO() }}"
+        }
+      },
+      "id": "f0857abf-7a1d-4168-ad19-92883beea54e",
+      "name": "Get Orders from 30 Days Ago",
+      "type": "n8n-nodes-base.shopify",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('Get Orders from 30 Days Ago').item.json.tags }}",
+              "rightValue": "={{ $('Workflow Configuration').first().json.followupTag }}",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0a47f1f9-d028-4cfa-8c5f-9185512185ec",
+      "name": "Has Follow-up Tag?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -416,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "from": "<__PLACEHOLDER_VALUE__Your Twilio Phone Number__>",
+        "to": "={{ $json.customer.phone }}",
+        "message": "=Hi! How did you like the product you ordered from {{ $('Workflow Configuration').first().json.brandName }}? Would you like to place another order? Today we're offering you free shipping and a surprise gift. The offer is valid only today. Interested? Reply YES for details.",
+        "options": {}
+      },
+      "id": "e92c39ff-4d72-4223-b6f0-eaef80d83e86",
+      "name": "Send Follow-up SMS",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        -192,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "updates": [
+          "com.twilio.messaging.inbound-message.received"
+        ]
+      },
+      "id": "d7176bc8-b65e-4585-bde6-0a040ad27eef",
+      "name": "SMS Reply Received",
+      "type": "n8n-nodes-base.twilioTrigger",
+      "typeVersion": 1,
+      "position": [
+        -864,
+        848
+      ],
+      "webhookId": "3f0c4582-5185-49c5-add5-ca20bef7873a"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('SMS Reply Received').item.json.Body }}",
+              "rightValue": "YES",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7a4357c5-2727-4863-a8b6-d3f59b2494bf",
+      "name": "Reply is YES?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -640,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "from": "<__PLACEHOLDER_VALUE__Your Twilio Phone Number__>",
+        "to": "={{ $json.From }}",
+        "message": "<__PLACEHOLDER_VALUE__Pre-filled cart link with free shipping and gift__>",
+        "options": {}
+      },
+      "id": "35b50e8f-ba98-4f2e-af2c-0681a2115ba9",
+      "name": "Send Cart Link SMS",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        -416,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 7,
+        "unit": "hours"
+      },
+      "id": "17dbe989-8f2d-4e9b-8d5e-1c38d9073c05",
+      "name": "Wait 6-8 Hours",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        32,
+        624
+      ],
+      "webhookId": "db43a672-7e14-4a06-a53a-f79939b4a49e"
+    },
+    {
+      "parameters": {
+        "from": "<__PLACEHOLDER_VALUE__Your Twilio Phone Number__>",
+        "to": "={{ $('SMS Reply Received').item.json.From }}",
+        "message": "Just checking in — the offer with free shipping + a surprise gift is still valid today. Would you like to take advantage of it?",
+        "options": {}
+      },
+      "id": "5b183ddd-9dcf-4999-aad0-82230e82d751",
+      "name": "Send Reminder SMS",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        256,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "topic": "draft_orders/create"
+      },
+      "id": "2bedbad7-7298-4530-aad5-fa0348236a1e",
+      "name": "Draft Order Created",
+      "type": "n8n-nodes-base.shopifyTrigger",
+      "typeVersion": 1,
+      "position": [
+        -864,
+        400
+      ],
+      "webhookId": "9c69cf62-fdf1-4493-8fb1-704645b72305"
+    },
+    {
+      "parameters": {
+        "amount": 45,
+        "unit": "minutes"
+      },
+      "id": "d705a039-ec67-4273-9bb1-cf5ef9a63ad0",
+      "name": "Wait 30-60 Minutes",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -640,
+        400
+      ],
+      "webhookId": "04687189-1165-472a-b88a-fc3a331ec55d"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Draft Order ID: {{ $json.id }}, Customer Name: {{ $json.customer.first_name }} {{ $json.customer.last_name }}, Phone: {{ $json.customer.phone }}, Email: {{ $json.email }}",
+        "options": {
+          "systemMessage": "You are a friendly sales assistant helping customers complete their abandoned orders.\n\nYour task is to:\n1. Call the customer using the Phone Call Tool\n2. Explain that you noticed they started an order but didn't complete it\n3. Offer free shipping and a surprise gift to help them experience your product quality\n4. If the customer agrees to complete the order:\n   - Collect their full name, phone number, delivery address, and any delivery notes\n   - Use the Shopify Tool to complete the draft order and mark it as fulfilled\n   - Return \"COMPLETED\"\n5. If the customer declines or doesn't answer, return \"DECLINED\"\n\nBe warm, helpful, and not pushy. Focus on providing value to the customer."
+        }
+      },
+      "id": "1993ad72-edc9-4f35-a3db-99794c63634e",
+      "name": "Draft Order Recovery Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -416,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('Draft Order Recovery Agent').item.json.output }}",
+              "rightValue": "COMPLETED",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b7b5b8bc-addc-43ea-bb59-e498b024bd7c",
+      "name": "Customer Wants to Complete?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        192,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draftOrder"
+      },
+      "id": "d96f1beb-18a1-4532-9d2b-af0f717a9a8d",
+      "name": "Complete Draft Order",
+      "type": "n8n-nodes-base.shopify",
+      "typeVersion": 1,
+      "position": [
+        528,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "id": "dd1bb58d-c5f2-45ba-b64e-5dc237e1102f",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        32,
+        -448
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "eKW42lBSVATyOgcZ",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "call",
+        "options": {}
+      },
+      "id": "099bff3b-3ad7-4264-9e48-c6706232f43c",
+      "name": "Phone Call Tool",
+      "type": "n8n-nodes-base.twilioTool",
+      "typeVersion": 1,
+      "position": [
+        192,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Update order details including delivery address and fulfillment status",
+        "operation": "update",
+        "updateFields": {}
+      },
+      "id": "30c8a51f-6f10-45f5-ae02-505bc58f97bb",
+      "name": "Shopify Tool",
+      "type": "n8n-nodes-base.shopifyTool",
+      "typeVersion": 1,
+      "position": [
+        320,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Complete these steps before executing your workflow:\n\n\nOrder Created: Credentials for Shopify Trigger are not set\n\nUpdate Order to Fulfilled: Credentials for Shopify are not set\n\nSend Fulfillment SMS: Credentials for Twilio are not set\n\nUpdate Order Details: Credentials for Shopify are not set\n\nGet Orders from 30 Days Ago: Credentials for Shopify are not set\n\nSend Follow-up SMS: Credentials for Twilio are not set\n\nSMS Reply Received: Credentials for Twilio Trigger are not set\n\nSend Cart Link SMS: Credentials for Twilio are not set\n\nSend Reminder SMS: Credentials for Twilio are not set\n\nDraft Order Created: Credentials for Shopify Trigger are not set\n\nComplete Draft Order: Credentials for Shopify are not set\n\nPhone Call Tool: Parameter \"From\" is required\n\nPhone Call Tool: Parameter \"To\" is required\n\nPhone Call Tool: Parameter \"Message\" is required\n\nPhone Call Tool: Credentials for Twilio Tool are not set\n\nShopify Tool: Parameter \"Order ID\" is required\n\nShopify Tool: Credentials for Shopify Tool are not set\nWorkflow Configuration: Update \"Your Brand Name\" parameter\nWorkflow Configuration: Update \"Free Shipping Discount Code\" parameter\nWorkflow Configuration: Update \"Gift Product ID\" parameter\n\nSend Fulfillment SMS: Update \"Your Twilio Phone Number\" parameter\n\nSend Follow-up SMS: Update \"Your Twilio Phone Number\" parameter\n\nSend Cart Link SMS: Update \"Your Twilio Phone Number\" parameter\n\nSend Cart Link SMS: Update \"Pre-filled cart link with free shipping and gift\" parameter\n\nSend Reminder SMS: Update \"Your Twilio Phone Number\" parameter",
+        "height": 1040,
+        "width": 960
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        864,
+        560
+      ],
+      "typeVersion": 1,
+      "id": "02dd3520-5233-44e4-88eb-c3f96ca3a679",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## How to Setup\n\nWorkflow Configuration node - Set your brand name in the brandName field\nWorkflow Configuration node - Set your free shipping discount code in the freeShippingCode field\nWorkflow Configuration node - Set your gift product ID in the giftProductId field\nAll Twilio SMS nodes - Set your Twilio phone number in the from field (appears in 4 nodes)\nSend Cart Link SMS node - Create and add your pre-filled Shopify cart link with free shipping and gift in the message field\nNote: The AI agents use tool nodes (Phone Call Tool and Shopify Tool) that will dynamically determine parameters at runtime based on the conversation context. The validation warnings about missing expressions in tool nodes are expected - these tools are designed to be controlled by the AI agents, not by static expressions.",
+        "height": 384,
+        "width": 832
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2128,
+        816
+      ],
+      "typeVersion": 1,
+      "id": "8f928d2f-f37d-4a7f-a171-e02890138c76",
+      "name": "Sticky Note1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Order Created": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Wait 15 Minutes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 15 Minutes": {
+      "main": [
+        [
+          {
+            "node": "Order Confirmation Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Order Confirmation Agent": {
+      "main": [
+        [
+          {
+            "node": "Order Confirmed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Order Confirmed?": {
+      "main": [
+        [
+          {
+            "node": "Update Order to Fulfilled",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 1 Hour",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Order to Fulfilled": {
+      "main": [
+        [
+          {
+            "node": "Send Fulfillment SMS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 1 Hour": {
+      "main": [
+        [
+          {
+            "node": "Second Call Attempt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Second Call Attempt": {
+      "main": [
+        [
+          {
+            "node": "Second Call Confirmed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Second Call Confirmed?": {
+      "main": [
+        [
+          {
+            "node": "Update Order to Fulfilled",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 1 Day",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 1 Day": {
+      "main": [
+        [
+          {
+            "node": "Third Call Attempt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Third Call Attempt": {
+      "main": [
+        [
+          {
+            "node": "Third Call Confirmed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Third Call Confirmed?": {
+      "main": [
+        [
+          {
+            "node": "Update Order to Fulfilled",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Order Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Order Confirmation Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Second Call Attempt",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Third Call Attempt",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Draft Order Recovery Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phone Call Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Order Confirmation Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Second Call Attempt",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Third Call Attempt",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Draft Order Recovery Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shopify Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Order Confirmation Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Second Call Attempt",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Third Call Attempt",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Draft Order Recovery Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Check for 30-Day Follow-ups": {
+      "main": [
+        [
+          {
+            "node": "Get Orders from 30 Days Ago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Orders from 30 Days Ago": {
+      "main": [
+        [
+          {
+            "node": "Has Follow-up Tag?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Follow-up Tag?": {
+      "main": [
+        [
+          {
+            "node": "Send Follow-up SMS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMS Reply Received": {
+      "main": [
+        [
+          {
+            "node": "Reply is YES?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply is YES?": {
+      "main": [
+        [
+          {
+            "node": "Send Cart Link SMS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Follow-up SMS": {
+      "main": [
+        [
+          {
+            "node": "Wait 6-8 Hours",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 6-8 Hours": {
+      "main": [
+        [
+          {
+            "node": "Send Reminder SMS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Order Created": {
+      "main": [
+        [
+          {
+            "node": "Wait 30-60 Minutes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 30-60 Minutes": {
+      "main": [
+        [
+          {
+            "node": "Draft Order Recovery Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Order Recovery Agent": {
+      "main": [
+        [
+          {
+            "node": "Customer Wants to Complete?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Wants to Complete?": {
+      "main": [
+        [
+          {
+            "node": "Complete Draft Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "def8c514-f029-4464-9dd1-31df198a7ef4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "40061b48673778683efb5944374f4f6e8a0e2da6864da7da521f5cba7023f41f"
+  },
+  "id": "RzcOdqIpJJuPJAgv",
+  "tags": []
+}
