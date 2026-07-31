@@ -1,0 +1,1226 @@
+{
+  "name": "Automated Football Transfer Timeline Monitor and Probability Calculator",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "fde4d283-83ad-48b2-9ae4-731430888a93",
+      "name": "Every 1 Hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -960,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "github_owner",
+              "value": "Bunmi2020",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "github_repo",
+              "value": "player_transfer_data",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "players_folder_path",
+              "value": "players",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "telegram_chat_id",
+              "value": "YOUR_TELEGRAM_CHAT_ID",
+              "type": "string"
+            },
+            {
+              "id": "id-6",
+              "name": "fcm_server_key",
+              "value": "YOUR_FCM_SERVER_KEY",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "31625bc7-a972-4d76-b7ef-048484720882",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -736,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "file",
+        "operation": "list",
+        "owner": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Workflow Configuration').item.json.github_owner }}"
+        },
+        "repository": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Workflow Configuration').item.json.github_repo }}"
+        },
+        "filePath": "={{ $('Workflow Configuration').item.json.players_folder_path }}"
+      },
+      "id": "0f7ebc58-2620-4b2a-8b49-56e260523fef",
+      "name": "List Player Files from GitHub",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        -512,
+        48
+      ],
+      "webhookId": "c901b78c-eb93-49a5-9f3b-1a9966be087e",
+      "credentials": {
+        "githubOAuth2Api": {
+          "id": "BNed16UnXxEElJ5N",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const filenames = items.map(item => item.json.name.replace('.json', '')).join(', ');\nreturn [{ json: { list_of_filenames: filenames } }];"
+      },
+      "id": "715805a5-8b16-4790-b8d3-16480898923c",
+      "name": "Map Filenames to String",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -288,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Workflow Configuration').item.json.news_api_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "1b0b5245-847c-493c-8d56-5d245df628b1",
+      "name": "Fetch Transfer News",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -960,
+        1712
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "condition-1",
+              "leftValue": "={{ new Date($json.created_at).getTime() }}",
+              "rightValue": "={{ Date.now() - (65 * 60 * 1000) }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0b6f20ca-529b-45a8-b050-be65db7d3385",
+      "name": "Filter Posts by Time (65 min)",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        -960,
+        2608
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const postId = $json.post_id || $json.id;\nconst processedIds = $getWorkflowStaticData('global').processedIds || [];\nconst isDuplicate = processedIds.includes(postId);\n\nif (!isDuplicate) {\n  processedIds.push(postId);\n  $getWorkflowStaticData('global').processedIds = processedIds.slice(-1000);\n}\n\nreturn [{ json: { ...item.json, is_duplicate: isDuplicate, post_id: postId } }];"
+      },
+      "id": "ffb99722-8f3b-48f9-9247-c496bc403854",
+      "name": "Check Deduplication",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -736,
+        2608
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.is_duplicate }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5c611d91-3369-4b3f-8a76-d3de17b2fcec",
+      "name": "Is Duplicate?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -512,
+        2608
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "={\n  \n      \"filename\": {\n        \"type\": \"string\",\n        \"description\": \"Exact filename from database master list or newly created (firstname_lastname) one if no match\"\n      },\n      \"player_name\": {\n        \"type\": \"string\",\n        \"description\": \"first and last name of the player\"\n      },\n      \"update_summary\": {\n        \"type\": \"string\",\n        \"description\": \"Summary of the transfer update in max 20 words\"\n      },\n\"original_text\": {\n  \"type\": \"string\",\n  \"description\": \"Copy the exact Input News Text here\"\n},\n      \"source\": {\n        \"type\": \"object\",\n        \"description\": \"Details about the news source\",\n        \"properties\": {\n          \"name\": {\n            \"anyOf\": [\n              { \"type\": \"string\" },\n              { \"type\": \"array\", \"items\": { \"type\": \"string\" } }\n            ],\n            \"description\": \"Name of source(s)\"\n          },\n          \"avatar\": {\n            \"anyOf\": [\n              { \"type\": \"string\" },\n              { \"type\": \"array\", \"items\": { \"type\": \"string\" } }\n            ],\n            \"description\": \"Avatar URL(s)\"\n          },\n          \"link\": {\n            \"anyOf\": [\n              { \"type\": \"string\" },\n              { \"type\": \"array\", \"items\": { \"type\": \"string\" } }\n            ],\n            \"description\": \"Source Link(s)\"\n          }\n        }\n      }\n   \n}"
+      },
+      "id": "998a0dbc-1486-45ee-96bb-fa970c9b6e0b",
+      "name": "Sorter Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        304,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "get",
+        "owner": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Workflow Configuration').item.json.github_owner }}"
+        },
+        "repository": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Workflow Configuration').item.json.github_repo }}"
+        },
+        "filePath": "={{ 'players/' + $json.filename + '.json' }}",
+        "additionalParameters": {}
+      },
+      "id": "53e1756e-0ed0-4894-9a56-19167da8323a",
+      "name": "Get Player JSON from GitHub",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        -960,
+        2160
+      ],
+      "webhookId": "94017889-e79d-47ae-8511-b81d70aedf08"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "a740b1c5-60d3-4487-b3a9-deb32868149d",
+      "name": "Google Gemini Model Calculator",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1328,
+        112
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "cEU06dorbO2HwTQ9",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"structured\",\n  \"schema\": {\n    \"type\": \"object\",\n    \"properties\": {\n      \"player_name\": {\n        \"type\": \"string\",\n        \"description\": \"The player's full name\"\n      },\n      \"filename\": {\n        \"type\": \"string\",\n        \"description\": \"The filename for this player's JSON file\"\n      },\n      \"last_updated\": {\n        \"type\": \"string\",\n        \"description\": \"ISO 8601 timestamp of this update\"\n      },\n      \"trending_score\": {\n        \"type\": \"number\",\n        \"description\": \"Trending score, incremented by 1 from previous value\"\n      },\n      \"summary\": {\n        \"type\": \"string\",\n        \"description\": \"Updated summary incorporating the new information\"\n      },\n      \"current_club\": {\n        \"type\": \"string\",\n        \"description\": \"The player's current team\"\n      },\n      \"interested_clubs\": {\n        \"type\": \"array\",\n        \"items\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"club_name\": {\n              \"type\": \"string\"\n            },\n            \"probability\": {\n              \"type\": \"number\",\n              \"description\": \"Probability percentage (0-100), updated based on new information\"\n            }\n          },\n          \"required\": [\"club_name\", \"probability\"]\n        },\n        \"description\": \"Array of all clubs with updated or newly added clubs and probabilities\"\n      },\n      \"timeline\": {\n        \"type\": \"array\",\n        \"items\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"id\": {\n              \"type\": \"string\",\n              \"description\": \"Unique identifier for this timeline entry\"\n            },\n            \"timestamp\": {\n              \"type\": \"string\",\n              \"description\": \"ISO 8601 timestamp of when this update occurred\"\n            },\n            \"update\": {\n              \"type\": \"string\",\n              \"description\": \"The update text describing what happened\"\n            },\n            \"sources\": {\n              \"type\": \"object\",\n              \"properties\": {\n                \"names\": {\n                  \"type\": \"array\",\n                  \"items\": {\n                    \"type\": \"string\"\n                  },\n                  \"description\": \"Array of source names for this update\"\n                },\n                \"avatars\": {\n                  \"type\": \"array\",\n                  \"items\": {\n                    \"type\": \"string\"\n                  },\n                  \"description\": \"Array of source avatar URLs\"\n                },\n                \"links\": {\n                  \"type\": \"array\",\n                  \"items\": {\n                    \"type\": \"string\"\n                  },\n                  \"description\": \"Array of source links\"\n                }\n              },\n              \"required\": [\"names\", \"avatars\", \"links\"]\n            }\n          },\n          \"required\": [\"id\", \"timestamp\", \"update\", \"sources\"]\n        },\n        \"description\": \"Complete timeline array with new entry appended\"\n      }\n    },\n    \"required\": [\n      \"player_name\",\n      \"filename\",\n      \"last_updated\",\n      \"trending_score\",\n      \"summary\",\n      \"current_club\",\n      \"interested_clubs\",\n      \"timeline\"\n    ]\n  }\n}"
+      },
+      "id": "9e4e8d97-855a-464f-b824-bf5e75b77922",
+      "name": "Calculator Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1456,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "edit",
+        "owner": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Workflow Configuration').item.json.github_owner }}"
+        },
+        "repository": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Workflow Configuration').item.json.github_repo }}"
+        },
+        "filePath": "={{ 'players/' + $('AI Agent - Sorter').item.json.filename + '.json' }}",
+        "fileContent": "={{ $json.updated_json }}",
+        "commitMessage": "={{ 'Update transfer timeline for ' + $('AI Agent - Sorter').item.json.player_name }}"
+      },
+      "id": "7df1d21b-69a8-48dc-a237-e774846da636",
+      "name": "Update Player JSON on GitHub",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        -960,
+        2384
+      ],
+      "webhookId": "218b8ec7-f3d5-481a-8c76-3e74839e43fd"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Workflow Configuration').item.json.telegram_chat_id }}",
+        "text": "={{ '🚨 Transfer Update\\n\\nPlayer: ' + $('AI Agent - Sorter').item.json.player_name + '\\nNews: ' + $('AI Agent - Sorter').item.json.update_summary + '\\nSource: ' + $('AI Agent - Sorter').item.json.source }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "8bb44941-e7eb-4fd9-9169-df1a5c29c009",
+      "name": "Send Telegram Notification",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -960,
+        624
+      ],
+      "webhookId": "a03c320a-e203-4e10-9793-4a3f879adfed",
+      "credentials": {
+        "telegramApi": {
+          "id": "JKejOzqkOGv6v1nG",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://fcm.googleapis.com/fcm/send",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'key=' + $('Workflow Configuration').item.json.fcm_server_key }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { to: '/topics/' + $('AI Agent - Sorter').item.json.filename, notification: { title: 'Transfer Update: ' + $('AI Agent - Sorter').item.json.player_name, body: $('AI Agent - Sorter').item.json.update_summary } } }}",
+        "options": {}
+      },
+      "id": "cadd4f62-e0ec-442d-baae-90cefa35be0b",
+      "name": "Send Firebase Push Notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -960,
+        1280
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "Run actor and get dataset",
+        "actorId": {
+          "__rl": true,
+          "value": "ghSpYIW3L1RvT57NT",
+          "mode": "list",
+          "cachedResultName": "Twitter Scraper PPR (danek/twitter-scraper-ppr)",
+          "cachedResultUrl": "https://console.apify.com/actors/ghSpYIW3L1RvT57NT/input"
+        },
+        "customBody": "={\n    \"max_posts\": 10,\n    \"query\": \"from:{{ $json['Accounts'] }} since:{{ DateTime.fromISO($('Every 1 Hour').item.json.timestamp).minus({ minutes: 70 }).toUTC().toFormat('yyyy-MM-dd_HH:mm:ss') }}_UTC until:{{ DateTime.fromISO($('Every 1 Hour').item.json.timestamp).toUTC().toFormat('yyyy-MM-dd_HH:mm:ss') }}_UTC\"\n}",
+        "timeout": {},
+        "authentication": "apifyOAuth2Api"
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        -512,
+        240
+      ],
+      "id": "4a353efe-9cff-415b-8c5a-a9144475408c",
+      "name": "Run an Actor and get dataset",
+      "credentials": {
+        "apifyOAuth2Api": {
+          "id": "vmXfy4RPncdySUVr",
+          "name": "Apify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1n2wDiZhub-YjXVdWP0Thi-hfa7CeG9joUv3v1i2kaoc",
+          "mode": "list",
+          "cachedResultName": "Twitter accounts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1n2wDiZhub-YjXVdWP0Thi-hfa7CeG9joUv3v1i2kaoc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 992504852,
+          "mode": "list",
+          "cachedResultName": "NamesOnly",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1n2wDiZhub-YjXVdWP0Thi-hfa7CeG9joUv3v1i2kaoc/edit#gid=992504852"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -736,
+        240
+      ],
+      "id": "99d4f426-10ee-472b-8a5f-f6af40283248",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "4TljUtQX0Pf3bYSR",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Duplicate \n**Have the workflow store the id of tweets processed in a airtable, then have the duplicate node search the id of the new items from there, to make sure it does not exist. Remember to clear the airtable eveyrday",
+        "height": 208
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        800,
+        912
+      ],
+      "typeVersion": 1,
+      "id": "e06ebe29-6bc6-4c83-8249-0397fbf6044e",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## scraping data\n**Now we use an api that searches using search query of the last hour, adjust the time based on trigger schedule.",
+        "width": 384
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        528,
+        480
+      ],
+      "typeVersion": 1,
+      "id": "72051c22-3c84-47ee-92ef-3041d316a280",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -64,
+        144
+      ],
+      "id": "7b7ffc63-f5d7-4169-bc9b-309a2dacf283",
+      "name": "Merge",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a precision Football Transfer Data Engine. Your goal is to parse raw news text and convert it into structured JSON updates for a database.\n\n### INPUT DATA:\n1. **News Text:** \"{{ $json.scraped_text || \"Text not found\" }}\"\n2. **Database Master List:** \"{{ $json.list_of_filenames || \"List not found\" }}\"\n3. **Source Metadata:**\n   - Name: \"{{ $json.user_info.name || \"Name not found\"}}\"\n   - Avatar: \"{{ $json.user_info.avatar || \"URL not found\" }}\"\n   - URL: {{ $json.source_url || \"URL not found\" }}\n\n\n### PROCESS INSTRUCTIONS:\n\n**1. GATEKEEPER (CRITICAL):**\n   - Analyze the \"News Text\". Is this specifically about a **player transfer**, **contract negotiation**, **agent meeting**, or **market rumor**?\n   - If NO (e.g., match results, injury reports, tactical analysis, generic quotes), you **MUST** output an empty JSON array: `[]`. Do not process further.\n\n**2. Player Identification & Filename Matching:**\n   - Identify the main player(s) mentioned.\n   - **Check the Master List:**\n     - If the player exists in the `Database Master List` (even with slight variation), you MUST use the **exact filename** from the list.\n     - If the player is NEW (not in list), generate a new filename format: `firstname_lastname` (lowercase, no accents).\n   - *Multi-Player Rule:* If multiple players are involved in separate transfer stories within one text, generate a separate object for each.\n\n**3. Summarization:**\n   - Write a summary of the update in **neutral, present tense**.\n   - Strict Limit: Maximum 20 words.\n   - Focus on the *action* (e.g., \"Bid submitted,\" \"Personal terms agreed,\" \"Club interested\").\n\n**4. Source Formatting:**\n   - You must strictly use the \"Source Metadata\" provided above for the source fields. Do not invent journalist names unless explicitly part of the provided metadata.\n\n### OUTPUT FORMAT (Strict JSON Array):\nReturn a JSON Array containing an object for each relevant player found.\n\nExample Output:\n\n    {\n      \"filename\": \"firstname_lastname\",\n      \"player_name\": \"first_name last_name\",\n      \"update_summary\": \"Napoli have rejected a fresh €100m bid.\",\n      \"updated_date\": \"{{ $json.updated_date || \"date not found\" }}\",\n      original_text\":\"{{ $json.scraped_text }}\"\n      \"source\": {\n        \"name\": \"{{ $json.user_info.name || \"name not found\" }}\",\n        \"avatar\": \"{{ $json.user_info.avatar || \"URL not found\" }}\",\n        \"link\": \"{{ $json.source_url || \"URL not found\"}}\"\n      }\n    }\n ",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        160,
+        144
+      ],
+      "id": "4e107c1a-ed5c-44bc-b1b9-4f3c2c081269",
+      "name": "AI Agent",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "scraped_text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "source_url",
+              "value": "={{ $json.entities.urls.length > 0 ? $json.entities.urls[0].url : ($json.entities.media && $json.entities.media.length > 0 ? ($json.entities.media[0].url || $json.entities.media[0].expanded_url) : 'URL not found.') }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "post_id",
+              "value": "={{ $json.tweet_id }}",
+              "type": "string"
+            },
+            {
+              "id": "fc031c33-9b42-495a-bbeb-514568eb437e",
+              "name": "user_info.avatar",
+              "value": "={{ $json.user_info.avatar }}",
+              "type": "string"
+            },
+            {
+              "id": "cad263ff-a60c-4275-8e56-3ed46e8b83f0",
+              "name": "user_info.name",
+              "value": "={{ $json.screen_name }}",
+              "type": "string"
+            },
+            {
+              "id": "1ca93f41-bac8-44a3-9249-eb6c295289d0",
+              "name": "updated_date",
+              "value": "={{ $json.created_at }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d105d7ad-2f8c-4264-8574-a3350c5b5513",
+      "name": "Extract needed data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -288,
+        240
+      ]
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -960,
+        1936
+      ],
+      "id": "e276976d-48b5-46e8-bc77-6ba00baa29f8",
+      "name": "Wait",
+      "webhookId": "67bcf873-9cb0-42b4-bb38-dd93f4a2d966"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "file",
+        "operation": "edit",
+        "owner": {
+          "__rl": true,
+          "value": "Bunmi2020",
+          "mode": "list",
+          "cachedResultName": "Bunmi2020",
+          "cachedResultUrl": "https://github.com/Bunmi2020"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "player_transfer_data",
+          "mode": "list",
+          "cachedResultName": "player_transfer_data",
+          "cachedResultUrl": "https://github.com/Bunmi2020/player_transfer_data"
+        },
+        "filePath": "=players/{{ $json.name }}",
+        "fileContent": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('File_Content', `Summary of the latest transfer update on the respective player`, 'string') }}",
+        "commitMessage": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Commit_Message', ``, 'string') }}"
+      },
+      "type": "n8n-nodes-base.githubTool",
+      "typeVersion": 1.1,
+      "position": [
+        -960,
+        848
+      ],
+      "id": "e2ee4441-b28a-4fb3-9941-4a2a1f97821b",
+      "name": "Edit a file in GitHub",
+      "webhookId": "e68e09da-39c7-4291-81dc-dfbfde23eb38",
+      "credentials": {
+        "githubOAuth2Api": {
+          "id": "BNed16UnXxEElJ5N",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        176,
+        368
+      ],
+      "id": "024d3e51-d71a-4ec7-a797-b4d87c060f29",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "cEU06dorbO2HwTQ9",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('Merge').item.json.list_of_filenames }}",
+              "rightValue": "={{ $json.output[0].filename }}",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4618d050-477e-4115-a430-5db26a601580",
+      "name": "Does player file exist",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        736,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a Database Architect. Your task is to initialize a SINGLE new player JSON file by consolidating a list of incoming updates.\n\n\n### INPUT DATA:\n\n- **Player Name:** {{ $json.output[0].player_name || \"not found\" }}\n\n- **Filename:** {{ $json.output[0].filename || \"not found\"}}\n\n- **Latest Update:** {{ $json.output[0].update_summary || \"not found\"}}\n\n- **Source Data:** \n\n  name: {{ $json.output[0].source.name || \"not found\"}}\n\n  url:{{ $json.output[0].source.link || \"not found\"}}\n\n  avatar: {{ $json.output[0].source.avatar || \"not found\"}}\n\n- **Original Context:**  {{ $json.output[0].original_text || \"not found\"}}(Use this to detect clubs)\n\n### INSTRUCTIONS:\n\n1. **Consolidation (CRITICAL):**\n   - You have been given a LIST of updates.\n   - **Merge Logic:** You must combine ALL information into a single record.\n   - **Sources:** Extract the `source` object from every item. Populate the `source.name`, `source.avatar`, and `source.link` ARRAYS with all unique values found.\n   - **Summary:** Create one unified summary that captures the latest status.\n\n2. **Metadata Initialization:**\n   - **Player Name:** Extract from the first valid entry.\n   - **Filename:** Extract from the first valid entry.\n   - **Last Updated:** Use the timestamp from the *most recent* update.\n   - **Trending Score:** Set to 0.\n\n3. **Club Extraction & Probability:**\n   - Analyze contexts to identify interested clubs (80-100% for bids, 50-79% for talks, 20-49% for interest).\n   - If no club is explicitly mentioned, return an empty array `[]`.\n   - **Current Club:** Identify their current team. If not found, strictly return the string \"Unknown\".\n\n4. **Timeline Creation:**\n   - Initialize the `timeline` array with a **single entry**.\n   - **ID:** `update_init_001`\n   - **Source:** The consolidated arrays (names, avatars, links) created in Step 1.\n\n\n### OUTPUT GOAL:\nOutput a SINGLE valid JSON object for the player.\n",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        960,
+        288
+      ],
+      "id": "9887e71d-8ef8-4846-be5d-634b98241e8a",
+      "name": "Create new player file"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        976,
+        512
+      ],
+      "id": "9dff0e3a-bc45-4464-9398-c8b6fa9d9480",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "cEU06dorbO2HwTQ9",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "chooseBranch"
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -960,
+        1056
+      ],
+      "id": "5bd0d448-902b-4dc2-a703-afd830febd26",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "file",
+        "owner": {
+          "__rl": true,
+          "value": "Bunmi2020",
+          "mode": "list",
+          "cachedResultName": "Bunmi2020",
+          "cachedResultUrl": "https://github.com/Bunmi2020"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "player_transfer_data",
+          "mode": "list",
+          "cachedResultName": "player_transfer_data",
+          "cachedResultUrl": "https://github.com/Bunmi2020/player_transfer_data"
+        },
+        "filePath": "=players/{{ $json.output[0].filename }}.json",
+        "fileContent": "={\n  \"player_name\": \"{{ $json.output[0].player_name }}\",\n  \"filename\": \"{{ $json.output[0].filename }}\",\n  \"current_club\": \n  \"last_updated\": \"date\",\n  \"trending_score\": 0,\n  \"interested_clubs\": [ ... ],\n  \"timeline\": [ ... ]\n}",
+        "commitMessage": "=new  {{ $json.output[0].player_name }} file created"
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        -960,
+        -336
+      ],
+      "id": "744ca56d-4ed0-452f-804f-c065eee681f2",
+      "name": "Create a file",
+      "webhookId": "f72351d4-d3da-4eac-b04b-78e041bf7ffe",
+      "credentials": {
+        "githubOAuth2Api": {
+          "id": "BNed16UnXxEElJ5N",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "15c8a078-dfb1-4cdd-89a6-7df7232f91e7",
+              "leftValue": "={{ $json.output[0] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        512,
+        144
+      ],
+      "id": "67a1f0bb-1770-4286-9c87-8b448ed57c02",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"structured\",\n  \"schema\": {\n    \"type\": \"object\",\n    \"properties\": {\n      \"player_name\": {\n        \"type\": \"string\",\n        \"description\": \"The player's full name\"\n      },\n      \"filename\": {\n        \"type\": \"string\",\n        \"description\": \"The filename for this player's JSON file\"\n      },\n      \"last_updated\": {\n        \"type\": \"string\",\n        \"description\": \"ISO 8601 timestamp of the most recent update\"\n      },\n      \"trending_score\": {\n        \"type\": \"number\",\n        \"description\": \"Trending score, initialized to 0\"\n      },\n      \"summary\": {\n        \"type\": \"string\",\n        \"description\": \"Unified summary of the player's latest transfer status\"\n      },\n      \"current_club\": {\n        \"type\": \"string\",\n        \"description\": \"The player's current team, or 'Unknown' if not found\"\n      },\n      \"interested_clubs\": {\n        \"type\": \"array\",\n        \"items\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"club_name\": {\n              \"type\": \"string\"\n            },\n            \"probability\": {\n              \"type\": \"number\",\n              \"description\": \"Probability percentage (0-100)\"\n            }\n          },\n          \"required\": [\"club_name\", \"probability\"]\n        },\n        \"description\": \"Array of clubs interested in the player with probability scores\"\n      },\n      \"timeline\": {\n        \"type\": \"array\",\n        \"items\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"id\": {\n              \"type\": \"string\",\n              \"description\": \"Unique identifier for this timeline entry\"\n            },\n            \"timestamp\": {\n              \"type\": \"string\",\n              \"description\": \"ISO 8601 timestamp\"\n            },\n            \"update\": {\n              \"type\": \"string\",\n              \"description\": \"The update text\"\n            },\n            \"sources\": {\n              \"type\": \"object\",\n              \"properties\": {\n                \"names\": {\n                  \"type\": \"array\",\n                  \"items\": {\n                    \"type\": \"string\"\n                  }\n                },\n                \"avatars\": {\n                  \"type\": \"array\",\n                  \"items\": {\n                    \"type\": \"string\"\n                  }\n                },\n                \"links\": {\n                  \"type\": \"array\",\n                  \"items\": {\n                    \"type\": \"string\"\n                  }\n                }\n              },\n              \"required\": [\"names\", \"avatars\", \"links\"]\n            }\n          },\n          \"required\": [\"id\", \"timestamp\", \"update\", \"sources\"]\n        },\n        \"description\": \"Timeline of updates, initialized with single entry\"\n      }\n    },\n    \"required\": [\n      \"player_name\",\n      \"filename\",\n      \"last_updated\",\n      \"trending_score\",\n      \"summary\",\n      \"current_club\",\n      \"interested_clubs\",\n      \"timeline\"\n    ]\n  }\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1104,
+        512
+      ],
+      "id": "3034634a-2d83-4e62-8101-9895a4dac7aa",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "file",
+        "owner": {
+          "__rl": true,
+          "value": "Bunmi2020",
+          "mode": "list",
+          "cachedResultName": "Bunmi2020",
+          "cachedResultUrl": "https://github.com/Bunmi2020"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "player_transfer_data",
+          "mode": "list",
+          "cachedResultName": "player_transfer_data",
+          "cachedResultUrl": "https://github.com/Bunmi2020/player_transfer_data"
+        },
+        "filePath": "=players/{{ $json.output.filename }}.json",
+        "fileContent": "={{ JSON.stringify($json.output) }}",
+        "commitMessage": "={{ $json.output.filename }} file created"
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        1376,
+        288
+      ],
+      "id": "a07b20d4-df4f-4a7a-b7f2-70db7c0a8c15",
+      "name": "Create a file1",
+      "webhookId": "1b28e1d9-39b2-4a8b-8f92-d0ce81895d80",
+      "credentials": {
+        "githubOAuth2Api": {
+          "id": "BNed16UnXxEElJ5N",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "file",
+        "owner": {
+          "__rl": true,
+          "value": "Bunmi2020",
+          "mode": "list",
+          "cachedResultName": "Bunmi2020",
+          "cachedResultUrl": "https://github.com/Bunmi2020"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "player_transfer_data",
+          "mode": "list",
+          "cachedResultName": "player_transfer_data",
+          "cachedResultUrl": "https://github.com/Bunmi2020/player_transfer_data"
+        },
+        "filePath": "=players/{{ $json.output[0].filename }}.json",
+        "fileContent": "={{ $json.output[0] }}",
+        "commitMessage": "={{ $fromAI('Commit_Message', ``, 'string') }}"
+      },
+      "type": "n8n-nodes-base.githubTool",
+      "typeVersion": 1.1,
+      "position": [
+        -960,
+        1504
+      ],
+      "id": "803a9b13-a293-49e3-8b29-2a7e49ab04cc",
+      "name": "Create a file in GitHub",
+      "webhookId": "ce584bdf-1dde-4354-b70f-c261dfe60c9c",
+      "credentials": {
+        "githubOAuth2Api": {
+          "id": "BNed16UnXxEElJ5N",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "file",
+        "operation": "get",
+        "owner": {
+          "__rl": true,
+          "value": "Bunmi2020",
+          "mode": "list",
+          "cachedResultName": "Bunmi2020",
+          "cachedResultUrl": "https://github.com/Bunmi2020"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "player_transfer_data",
+          "mode": "list",
+          "cachedResultName": "player_transfer_data",
+          "cachedResultUrl": "https://github.com/Bunmi2020/player_transfer_data"
+        },
+        "filePath": "=/players/{{ $json.output[0].filename }}.json",
+        "asBinaryProperty": false,
+        "additionalParameters": {}
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        -16
+      ],
+      "id": "9ac04490-a6a6-4f0c-bec9-85bf30b7b56c",
+      "name": "Get a file",
+      "webhookId": "f3e7b475-ed48-4c5a-8fc4-9d6e1b6fe580",
+      "credentials": {
+        "githubOAuth2Api": {
+          "id": "BNed16UnXxEElJ5N",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a Senior Transfer Market Analyst.\nCONTEXT:\nYou have the historical timeline of a player and a BRAND NEW update.\nYou are a Senior Transfer Market Analyst.\n\n### INPUTS:\n1. File name: {{ $json.name || \"not found\" }}\n2. updated date: {{ $('Does player file exist').item.json.output[0].updated_date || \"not found\"}}\nCurrent Player JSON: {{ $json.content || \"not found\" }}\n4. New Update Text: {{ $('Does player file exist').item.json.output[0].update_summary || \"not found\"}}\n5. Source:  \n  name: {{ $('Does player file exist').item.json.output[0].source.name || \"not found\"}}\n  url:{{ $('Does player file exist').item.json.output[0].source.link || \"not found\"}}\n  avatar: {{ $('Does player file exist').item.json.output[0].source.avatar || \"not found\"}}\n6. original news text: {{ $('Does player file exist').item.json.output[0].original_text || \"not found\"}}\n\n### TASKS:\n1. **Club Detection (CRITICAL):**\n   - Identify which club is the focus of this update.\n   - Check the `interested_clubs` list in the JSON.\n   - **IF THE CLUB EXISTS:** Update its `probability` score based on the sentiment.\n   - **IF THE CLUB IS NEW:** Create a NEW object in `interested_clubs` (e.g., `{\"club\": \"New Club Name\", \"probability\": 20}`). Start low (10-25%) unless the source is Tier 1 and explicitly says \"Advanced Talks\" (then 50%+).\n\n2. **Trending Logic:**\n   - Increment the `trending_score` by +1.\n   - Update `last_updated` to the current ISO timestamp.\n\n3. **Timeline:**\n   - Append the new update to the `timeline` array.\n\n4. **Probability Rules:**\n   - \"Done Deal\" / \"Here we go\" = 100%.\n   - \"Agreement on personal terms\" = 70%.\n   - \"Interest reported\" = 20%.\n   - \"Deal collapsed\" = Set probability to 0% (but keep the club in the list for history).\n\n### OUTPUT:\nReturn the **full, valid JSON** with the new club added (if applicable), the scores updated, and the trending counter incremented.\n",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1312,
+        -112
+      ],
+      "id": "acc1e869-871d-4a59-bce4-8f901f1e92b5",
+      "name": "AI Agent - Edit existing file"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every 1 Hour": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "List Player Files from GitHub",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Player Files from GitHub": {
+      "main": [
+        [
+          {
+            "node": "Map Filenames to String",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Transfer News": {
+      "main": [
+        []
+      ]
+    },
+    "Filter Posts by Time (65 min)": {
+      "main": [
+        [
+          {
+            "node": "Check Deduplication",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Deduplication": {
+      "main": [
+        [
+          {
+            "node": "Is Duplicate?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Duplicate?": {
+      "main": [
+        [],
+        []
+      ]
+    },
+    "Map Filenames to String": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Player JSON from GitHub": {
+      "main": [
+        []
+      ]
+    },
+    "Update Player JSON on GitHub": {
+      "main": [
+        []
+      ]
+    },
+    "Sorter Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Model Calculator": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Edit existing file",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent - Edit existing file",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Run an Actor and get dataset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run an Actor and get dataset": {
+      "main": [
+        [
+          {
+            "node": "Extract needed data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract needed data": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Edit a file in GitHub": {
+      "ai_tool": [
+        []
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Does player file exist": {
+      "main": [
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create new player file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Create new player file",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create new player file": {
+      "main": [
+        [
+          {
+            "node": "Create a file1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        []
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Does player file exist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Create new player file",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a file in GitHub": {
+      "ai_tool": [
+        []
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "AI Agent - Edit existing file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Edit existing file": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "70b319b2-7f32-42ae-8741-56f0e824a324",
+  "meta": {
+    "instanceId": "3a896b700f4cfd8571bb2242bcdbd198119a25a2df47c1d082d9b32e70bdd697"
+  },
+  "id": "jd1r3wWTjsu_FliRsjJ0x",
+  "tags": []
+}

@@ -1,0 +1,151 @@
+{
+  "name": "WhatsApp auto reply",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "id": "cbcaee63-5f73-4cf9-880d-df6e90126360",
+      "name": "WhatsApp Message Received",
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "703cf90d-6e6a-4abc-bb3d-9cdc66cdcdc9"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.entry[0].changes[0].value.messages[0].text.body }}",
+        "options": {
+          "systemMessage": "You are a helpful AI assistant responding to WhatsApp messages on behalf of a business.\n\nYour task is to:\n1. Read and understand the incoming message\n2. Provide a helpful, professional, and friendly response\n3. Keep responses concise and appropriate for WhatsApp messaging\n4. If you cannot help with something, politely explain and offer alternatives\n\nAlways maintain a professional yet approachable tone."
+        }
+      },
+      "id": "a92109e7-0bfe-47c3-a26a-34aa660a0c29",
+      "name": "AI Reply Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "id": "532e9f39-b330-4034-9d0e-3a9562cd1203",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        304,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "recipientPhoneNumber": "={{ $('WhatsApp Message Received').item.json.body.entry[0].changes[0].value.messages[0].from }}",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "id": "4a6c768b-0569-46c8-98c6-454eeba3c5f8",
+      "name": "Send WhatsApp Reply",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        576,
+        0
+      ],
+      "webhookId": "d1065b40-9c0f-4fcf-a929-278b4b3296f4"
+    },
+    {
+      "parameters": {
+        "content": "## How to Setup\n\nWhatsApp Message Received node: Configure your WhatsApp Business API credentials and webhook settings\nOpenAI Chat Model node: Add your OpenAI API credentials\nSend WhatsApp Reply node: Configure your WhatsApp Business API credentials (Phone Number ID field)",
+        "height": 240,
+        "width": 368
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -176,
+        -272
+      ],
+      "typeVersion": 1,
+      "id": "159c2fda-3c0b-4191-9e55-46bc758f3550",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Complete these steps before executing your workflow:\n\n\nWhatsApp Message Received: Credentials for WhatsApp Trigger are not set\n\nOpenAI Chat Model: Credentials for OpenAI Chat Model are not set\n\nSend WhatsApp Reply: Parameter \"Sender Phone Number (or ID)\" is required\n\nSend WhatsApp Reply: Credentials for WhatsApp Business Cloud are not set",
+        "height": 384,
+        "width": 432
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        320,
+        -480
+      ],
+      "typeVersion": 1,
+      "id": "8864bbdc-f4c9-4c73-80c8-3b6007009f07",
+      "name": "Sticky Note1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "WhatsApp Message Received": {
+      "main": [
+        [
+          {
+            "node": "AI Reply Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Reply Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Reply Agent": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "29dcefba-efe4-47e5-a33f-2a4ee56ced39",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "40061b48673778683efb5944374f4f6e8a0e2da6864da7da521f5cba7023f41f"
+  },
+  "id": "QfqUjLBjXFU7q7TB",
+  "tags": []
+}

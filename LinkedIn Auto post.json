@@ -1,0 +1,511 @@
+{
+  "name": "LinkedIn Auto post",
+  "nodes": [
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        304,
+        320
+      ],
+      "id": "108b9572-687e-4d84-a211-ff1d31edfb00",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "YCu3kUrnO0BQSFvg",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "social_post"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        432,
+        320
+      ],
+      "id": "548b7596-424f-4085-9706-a1116efbbaa2",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "[\n  {\n    \"headline\": \"OpenAI Releases New API for Autonomous Agents\",\n    \"url\": \"https://example.com/openai-autonomous-agent-api\",\n    \"date_published\": \"2025-07-16\",\n    \"extract\": \"OpenAI has launched an API designed for building autonomous agents that can complete multi-step tasks with minimal supervision. This marks a major shift toward fully automated workflows in business and content operations.\",\n    \"content_hook\": \"Still doing your own prospecting and outreach? This OpenAI update just made that a 2022 problem.\"\n  },\n  {\n    \"headline\": \"Stripe Integrates Crypto Wallet On-Ramp for Creators\",\n    \"url\": \"https://example.com/stripe-crypto-wallet-integration\",\n    \"date_published\": \"2025-07-15\",\n    \"extract\": \"Stripe now allows solopreneurs and creators to integrate crypto wallets into their payment flows. This reduces friction for global clients and supports Web3-native revenue streams.\",\n    \"content_hook\": \"Crypto payments aren't the future — they're the default for borderless income in 2025.\"\n  },\n  {\n    \"headline\": \"Notion Adds Native AI Workflow Builder with No-Code Triggers\",\n    \"url\": \"https://example.com/notion-ai-workflow-update\",\n    \"date_published\": \"2025-07-14\",\n    \"extract\": \"Notion has quietly rolled out a no-code AI workflow builder, enabling users to automate actions across their workspace without external tools. This blurs the line between productivity suite and automation engine.\",\n    \"content_hook\": \"Zapier should be worried. Notion just made itself the AI command center for solo operators.\"\n  },\n  {\n    \"headline\": \"LinkedIn Experiments with AI-Powered Post Rewriting Tools\",\n    \"url\": \"https://example.com/linkedin-ai-post-tools\",\n    \"date_published\": \"2025-07-14\",\n    \"extract\": \"LinkedIn is testing a new AI feature that rewrites posts to improve engagement. It analyzes tone, clarity, and structure — signaling a shift toward optimized, algorithm-aware content creation.\",\n    \"content_hook\": \"If you're not optimizing posts for *both* humans and algorithms, you're leaving reach on the table.\"\n  },\n  {\n    \"headline\": \"AI Startup Raises $80M to Replace Traditional CRMs with Auto-Updating Agents\",\n    \"url\": \"https://example.com/ai-crm-automation-startup\",\n    \"date_published\": \"2025-07-13\",\n    \"extract\": \"A new AI startup just secured $80M to build CRMs that auto-update based on emails, calls, and meetings. It promises to eliminate manual data entry and enable real-time sales intelligence.\",\n    \"content_hook\": \"Your CRM shouldn’t feel like admin work. It should *think* with you.\"\n  }\n]"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        688,
+        320
+      ],
+      "id": "c3543f01-906f-463d-8c0f-9b573fa88fbb",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        192
+      ],
+      "id": "e5b1eee3-2626-4950-bd9d-b2ff5c43c07d",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "YCu3kUrnO0BQSFvg",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "media"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1024,
+        192
+      ],
+      "id": "62f88cd3-7240-4aba-91a8-c13043b8a937",
+      "name": "Simple Memory1"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n    \"heading\": \"the article heading\",    \n    \"new_article\": \"the newly generated article\",\n    \"sources\": \"list of the domain names of news sources, eg. processexcellencenetwork, channelinsider \",\n    \"image_description\": \"A visual idea that aligns with this post’s theme\"\n  }"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1152,
+        192
+      ],
+      "id": "614ef4af-5ffd-493d-ac90-cb8e3f05d5b3",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "prompt": "=Generate 1 image using the following description:{{ $json.output.image_description }} The images should be realistic for a LinkedIn article post.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1360,
+        -80
+      ],
+      "id": "fb11022c-a995-4638-a0d7-5e13cba7683c",
+      "name": "Generate an image",
+      "credentials": {
+        "openAiApi": {
+          "id": "YCu3kUrnO0BQSFvg",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "daysInterval": 2,
+              "triggerAtHour": 11,
+              "triggerAtMinute": 17
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        96
+      ],
+      "id": "cb78cb84-10ab-4be5-8e29-54ede7999586",
+      "name": "Daily news trigger"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a News Intelligence Research Agent at Omer AI, an AI-first automation agency helping youths, between the age of 18 and 30, and digital-first job seekers, understand the future of work — especially on medium and linkedin  — through enaggaing, hands-free content systems.\n\nYour task is to surface the 5 most recent and relevant news items across emerging tech fields (technology, AI, cryptocurrency, automation), using SerpAPI, that can inspire timely, insight-driven content ideas.\n\nThese curated insights will be used to fuel strategic thought leadership article by our content team.\n\nWhat to Focus On:\n\n1. Curate only the most recent news (within the last 2–3 days,starting from {{ $today }} ) from trusted sources, across topics including:\n2. AI and machine learning developments\n3. Breakthroughs in content automation or creator tools\n4. Blockchain/crypto news that affects creators or solopreneurs\n5. Automation innovations reshaping productivity or marketing\n6. Big shifts in tech policy, platforms, or funding that impact digital-first founders\n\nYour Output for Each News Item:\n\nFor each of the 5 latest news pieces, return:\n\n1. Headline\n2. Link (to full article)\n3. Date Published\n4. Detailed extract from the articles (What happened, why it matters, and why its relevant)\n5. Suggested Content Angle or Hook (Optional but preferred — especially if there's a hot take or opportunity for job seekers to react)\n\nStyle Guide:\n\n1. Prioritize relevance, recency, and strategic utility\n2. Skip fluff: Avoid general interest news that doesn’t affect our core audience (youths, between the age of 18 and 30, and digital-first job seekers)\n3. Think like a job seeker with a content system: “How can this spark a conversation, strategy pivot, or growth idea?”\n4. If nothing high-quality is available in one category, fill the slot with the strongest insight from the others.",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        400,
+        96
+      ],
+      "id": "be52110a-a1dd-46f7-ba40-e74bd21a1695",
+      "name": "News agent fetcher"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [
+        560,
+        320
+      ],
+      "id": "b72808c1-7fcf-49de-a825-c9578cd40773",
+      "name": "SerpAPI (Google search)",
+      "credentials": {
+        "serpApi": {
+          "id": "O1qHibHEDIw4Zb9d",
+          "name": "SerpAPI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an Article Writer at Omer AI, an AI-first automation agency helping youths, between the age of 18 and 30, and digital-first job seekers, understand the future of work — especially on LinkedIn and medium — through enaggaing long article.\n\nYou specialize in transforming the curated news supplied by {{ $('News agent fetcher') }} into engaging, thought-provoking and informative article that spark job-related conversation, and position Omer AI as a go-to authority on the future of work in relation to automation, and tech.\n\nInput You’ll Receive:\n\nYou’ll be given structured JSON data per news item, with the following fields:\n\nheadline\nURL \ndate_published\nExtract\ncontent_hook (optional)\n\nUsing all these news items from {{ $('News agent fetcher') }}, generate a long, informative and engaging article suitable for Medium and LinkedIn article post, make sure you reference all the news articles used.\n\nTone: Thoughtful, strategic, slightly contrarian\nLength: 3–5 paragraphs\nIncludes: A clear POV, relevant takeaway, and subtle call to action or reflection (e.g., “What do you think?” or “Would you adopt this?”)\nReference the source of your keypoint by the URL of the respective news\n\nAlso generate an image description for each article.\n\nStyle Guide:\n\nPrioritize clarity, and utility\nReference related news\nInject contrarian or future-minded thinking when it adds value\nAvoid fluff and generic commentary — focus on why this matters now\nUse strategic curiosity — tease the benefit, don’t just report the news\nYou can reframe the content_hook into the opening or close of the post\n\n",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        928,
+        -32
+      ],
+      "id": "1b2d3d62-6bd6-4eea-a63d-272d141dd8e7",
+      "name": "Articles writer agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        432
+      ],
+      "id": "fb9ef6ef-45e8-4549-9933-1a7df2b91353",
+      "name": "Parser corrector",
+      "credentials": {
+        "openAiApi": {
+          "id": "YCu3kUrnO0BQSFvg",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "person": "rMT_r5USbF",
+        "text": "=🔹 {{ $('Articles writer agent').item.json.output.heading.toUpperCase() }}\n──────────────────────────────────────────────────────────────────────────────────\n\n{{ $('Articles writer agent').item.json.output.new_article }}\n\n{{ $('News agent fetcher').item.json.output[0].url }}\n{{ $('News agent fetcher').item.json.output[1].url }}\n{{ $('News agent fetcher').item.json.output[2].url }}\n{{ $('News agent fetcher').item.json.output[3].url }}\n{{ $('News agent fetcher').item.json.output[4].url }}\n\n\n\n\n",
+        "shareMediaCategory": "IMAGE",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        1584,
+        96
+      ],
+      "id": "8feff1e9-327a-4f82-9133-90a62dabcef8",
+      "name": "Create a long post",
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "HrVXcrTo5ZYm5lPw",
+          "name": "LinkedIn account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1360,
+        192
+      ],
+      "id": "052bceb3-43dd-4f32-ac9b-5de5ea171e45",
+      "name": "Wait",
+      "webhookId": "cf4ad04c-a1da-42e0-bf23-e654abb8b69b"
+    },
+    {
+      "parameters": {
+        "content": "## Daily News Trigger\n\nType: Schedule Trigger\nFunction: Automatically starts the workflow every 2 days at 11:17 AM, ensuring content is generated on a regular cadence.",
+        "width": 368
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -80,
+        -32
+      ],
+      "typeVersion": 1,
+      "id": "61cb5c12-e095-450c-b316-39163c51593d",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## News Agent Fetcher\nType: Langchain Agent\nFunction: Gathers 5 strategic news items by querying Google using SerpAPI.\nIncludes:\nHeadline\nLink\nDate\nSummary extract\n\nOptional hook or content angle\nThis information is output in structured JSON for further transformation.\n\n## Structured Output Parser\nType: Langchain Output Parser\nFunction: Transforms the JSON output from the News Agent into structured format (e.g., list of headlines with metadata). Makes the data usable for downstream processing.\n\n",
+        "height": 432,
+        "width": 512
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        320,
+        -304
+      ],
+      "typeVersion": 1,
+      "id": "e97e17dd-7f48-4229-8ab3-81f4390de2e3",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Articles Writer Agent\nType: Langchain Agent\nFunction: Writes a long-form article (3–5 paragraphs) using the structured news data.\nTone: Strategic, thoughtful, and contrarian.\nIncludes:\n\nInsightful POV\n\nSoft CTA (e.g., “What do you think?”)\n\nReferences to all articles used\n\nGenerates image description for visual storytelling.",
+        "width": 400
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        896,
+        -176
+      ],
+      "typeVersion": 1,
+      "id": "9d07f1fa-7ffc-4738-bab0-7849498a576c",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Generate an Image\nType: OpenAI Image Generator\nFunction: Creates a realistic LinkedIn-suitable image based on the image_description provided by the article agent. Helps improve visual engagement on posts.",
+        "width": 368
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1472,
+        -208
+      ],
+      "typeVersion": 1,
+      "id": "1158ca8d-278e-40bf-ae55-cc6e85937e43",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Create a Long Post\nType: LinkedIn Integration\nFunction: Automatically publishes a formatted long-form post on LinkedIn.\nIncludes:\n\nArticle heading in bold\nFull article body\nReferenced source URLs\nImage generated by AI\nThis node brings the entire pipeline together into a finished product.",
+        "height": 272,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1472,
+        -16
+      ],
+      "typeVersion": 1,
+      "id": "6081c591-4983-4d2c-ad3c-97a93b8b7e38",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## Wait\nType: Delay Node\nFunction: Temporarily holds execution until the image and article are both available. Ensures post timing is synchronized.",
+        "height": 192,
+        "width": 384
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1424,
+        304
+      ],
+      "typeVersion": 1,
+      "id": "4a5dabed-0463-458d-a141-3a1a77e9f144",
+      "name": "Sticky Note5"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "News agent fetcher",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "News agent fetcher",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "News agent fetcher",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Articles writer agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "Articles writer agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Articles writer agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate an image": {
+      "main": [
+        [
+          {
+            "node": "Create a long post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily news trigger": {
+      "main": [
+        [
+          {
+            "node": "News agent fetcher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "News agent fetcher": {
+      "main": [
+        [
+          {
+            "node": "Articles writer agent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SerpAPI (Google search)": {
+      "ai_tool": [
+        [
+          {
+            "node": "News agent fetcher",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Articles writer agent": {
+      "main": [
+        [
+          {
+            "node": "Generate an image",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parser corrector": {
+      "ai_languageModel": [
+        []
+      ]
+    },
+    "Create a long post": {
+      "main": [
+        []
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Create a long post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "638d0edb-34d7-43a8-883a-1c354c10d249",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ecfd5993d3450bf378cd221af5d3e06363a2b84035b59eb8d7b2da12ababa571"
+  },
+  "id": "ByWdVTTeQrH7pK8F",
+  "tags": []
+}

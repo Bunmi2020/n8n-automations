@@ -1,0 +1,719 @@
+{
+  "name": "Automated Football Transfer Timeline Monitor and Probability Calculator",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "fde4d283-83ad-48b2-9ae4-731430888a93",
+      "name": "Every 1 Hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -896,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "github_owner",
+              "value": "YOUR_GITHUB_USERNAME",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "github_repo",
+              "value": "YOUR_REPO_NAME",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "players_folder_path",
+              "value": "players",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "news_api_url",
+              "value": "https://api.example.com/transfer-news",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "telegram_chat_id",
+              "value": "YOUR_TELEGRAM_CHAT_ID",
+              "type": "string"
+            },
+            {
+              "id": "id-6",
+              "name": "fcm_server_key",
+              "value": "YOUR_FCM_SERVER_KEY",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "31625bc7-a972-4d76-b7ef-048484720882",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -672,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "list",
+        "owner": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Workflow Configuration').item.json.github_owner }}"
+        },
+        "repository": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Workflow Configuration').item.json.github_repo }}"
+        },
+        "filePath": "={{ $('Workflow Configuration').item.json.players_folder_path }}"
+      },
+      "id": "0f7ebc58-2620-4b2a-8b49-56e260523fef",
+      "name": "List Player Files from GitHub",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "c901b78c-eb93-49a5-9f3b-1a9966be087e"
+    },
+    {
+      "parameters": {
+        "jsCode": "const filenames = items.map(item => item.json.name.replace('.json', '')).join(', ');\nreturn [{ json: { list_of_filenames: filenames } }];"
+      },
+      "id": "715805a5-8b16-4790-b8d3-16480898923c",
+      "name": "Map Filenames to String",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Workflow Configuration').item.json.news_api_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "1b0b5245-847c-493c-8d56-5d245df628b1",
+      "name": "Fetch Transfer News",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -448,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "condition-1",
+              "leftValue": "={{ new Date($json.created_at).getTime() }}",
+              "rightValue": "={{ Date.now() - (65 * 60 * 1000) }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0b6f20ca-529b-45a8-b050-be65db7d3385",
+      "name": "Filter Posts by Time (65 min)",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        -224,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const postId = $json.post_id || $json.id;\nconst processedIds = $getWorkflowStaticData('global').processedIds || [];\nconst isDuplicate = processedIds.includes(postId);\n\nif (!isDuplicate) {\n  processedIds.push(postId);\n  $getWorkflowStaticData('global').processedIds = processedIds.slice(-1000);\n}\n\nreturn [{ json: { ...item.json, is_duplicate: isDuplicate, post_id: postId } }];"
+      },
+      "id": "ffb99722-8f3b-48f9-9247-c496bc403854",
+      "name": "Check Deduplication",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.is_duplicate }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5c611d91-3369-4b3f-8a76-d3de17b2fcec",
+      "name": "Is Duplicate?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "scraped_text",
+              "value": "={{ $json.text || $json.content || $json.body }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "list_of_filenames",
+              "value": "={{ $('Map Filenames to String').item.json.list_of_filenames }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "source_url",
+              "value": "={{ $json.url || $json.link }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "post_id",
+              "value": "={{ $json.post_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d105d7ad-2f8c-4264-8574-a3350c5b5513",
+      "name": "Merge News with Filenames",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-1.5-flash",
+        "options": {}
+      },
+      "id": "9aba9467-15d0-428a-8288-d9625bdb703f",
+      "name": "Google Gemini Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        680,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n\t\"type\": \"object\",\n\t\"properties\": {\n\t\t\"filename\": {\n\t\t\t\"type\": \"string\",\n\t\t\t\"description\": \"Exact filename from database master list or null if no match\"\n\t\t},\n\t\t\"player_name\": {\n\t\t\t\"type\": \"string\",\n\t\t\t\"description\": \"Full name of the player\"\n\t\t},\n\t\t\"update_summary\": {\n\t\t\t\"type\": \"string\",\n\t\t\t\"description\": \"Summary of the transfer update in max 20 words\"\n\t\t},\n\t\t\"source\": {\n\t\t\t\"type\": \"string\",\n\t\t\t\"description\": \"Name of the news source\"\n\t\t}\n\t}\n}"
+      },
+      "id": "998a0dbc-1486-45ee-96bb-fa970c9b6e0b",
+      "name": "Sorter Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        808,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "text": "={{ 'News Text: ' + $json.scraped_text + '\\n\\nDatabase Master List: ' + $json.list_of_filenames }}",
+        "options": {
+          "systemMessage": "You are a Football Data Parsing Engine. Your job is to extract transfer updates and map them to a standardized database.\n\nINSTRUCTIONS:\n1. Analyze the text to identify the primary player.\n2. Compare the player against the Database Master List.\n3. CRITICAL: Find the closest match and output the exact filename (e.g., victor_osimhen). If not found, output null.\n4. Summarize the update (max 20 words) and extract the Source Name.\n\nOUTPUT: Return structured JSON with filename, player_name, update_summary, and source fields."
+        }
+      },
+      "id": "ef60b103-216f-4b7e-ab12-5d2c8e841465",
+      "name": "AI Agent - Sorter",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.filename }}",
+              "rightValue": "null",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4618d050-477e-4115-a430-5db26a601580",
+      "name": "Is Filename Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1024,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "get",
+        "owner": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Workflow Configuration').item.json.github_owner }}"
+        },
+        "repository": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Workflow Configuration').item.json.github_repo }}"
+        },
+        "filePath": "={{ 'players/' + $json.filename + '.json' }}",
+        "additionalParameters": {}
+      },
+      "id": "53e1756e-0ed0-4894-9a56-19167da8323a",
+      "name": "Get Player JSON from GitHub",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        1248,
+        96
+      ],
+      "webhookId": "94017889-e79d-47ae-8511-b81d70aedf08"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-1.5-pro",
+        "options": {}
+      },
+      "id": "a740b1c5-60d3-4487-b3a9-deb32868149d",
+      "name": "Google Gemini Model Calculator",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1480,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n\t\"type\": \"object\",\n\t\"properties\": {\n\t\t\"updated_json\": {\n\t\t\t\"type\": \"string\",\n\t\t\t\"description\": \"Complete updated player JSON with new timeline entry and recalculated probabilities\"\n\t\t}\n\t}\n}"
+      },
+      "id": "9e4e8d97-855a-464f-b824-bf5e75b77922",
+      "name": "Calculator Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1608,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "text": "={{ 'Current Player JSON: ' + $('Get Player JSON from GitHub').item.json.content + '\\n\\nNew Update: ' + $json.update_summary + '\\n\\nSource: ' + $json.source }}",
+        "options": {
+          "systemMessage": "You are a Senior Transfer Market Analyst.\n\nINPUTS:\n1. Current Player JSON with timeline and interested_clubs\n2. New Update Text\n3. Source\n\nTASKS:\n1. CLUB DETECTION (CRITICAL):\n   - Identify which club is the focus of this update\n   - Check the interested_clubs list in the JSON\n   - IF THE CLUB EXISTS: Update its probability score based on sentiment\n   - IF THE CLUB IS NEW: Create a NEW object in interested_clubs (e.g., {club: New Club Name, probability: 20}). Start low (10-25%) unless Tier 1 source says Advanced Talks (then 50%+)\n\n2. TRENDING LOGIC:\n   - Increment trending_score by +1\n   - Update last_updated to current ISO timestamp\n\n3. TIMELINE:\n   - Append the new update to the timeline array\n\n4. PROBABILITY RULES:\n   - Done Deal / Here we go = 100%\n   - Agreement on personal terms = 70%\n   - Interest reported = 20%\n   - Deal collapsed = 0% (keep club in list for history)\n\nOUTPUT: Return the full, valid JSON with new club added (if applicable), scores updated, and trending counter incremented."
+        }
+      },
+      "id": "bab48203-377e-45ae-bd61-e5c27b91d863",
+      "name": "AI Agent - Calculator",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.1,
+      "position": [
+        1472,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "edit",
+        "owner": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Workflow Configuration').item.json.github_owner }}"
+        },
+        "repository": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Workflow Configuration').item.json.github_repo }}"
+        },
+        "filePath": "={{ 'players/' + $('AI Agent - Sorter').item.json.filename + '.json' }}",
+        "fileContent": "={{ $json.updated_json }}",
+        "commitMessage": "={{ 'Update transfer timeline for ' + $('AI Agent - Sorter').item.json.player_name }}"
+      },
+      "id": "7df1d21b-69a8-48dc-a237-e774846da636",
+      "name": "Update Player JSON on GitHub",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        1824,
+        96
+      ],
+      "webhookId": "218b8ec7-f3d5-481a-8c76-3e74839e43fd"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Workflow Configuration').item.json.telegram_chat_id }}",
+        "text": "={{ '🚨 Transfer Update\\n\\nPlayer: ' + $('AI Agent - Sorter').item.json.player_name + '\\nNews: ' + $('AI Agent - Sorter').item.json.update_summary + '\\nSource: ' + $('AI Agent - Sorter').item.json.source }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "8bb44941-e7eb-4fd9-9169-df1a5c29c009",
+      "name": "Send Telegram Notification",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2048,
+        0
+      ],
+      "webhookId": "a03c320a-e203-4e10-9793-4a3f879adfed",
+      "credentials": {
+        "telegramApi": {
+          "id": "JKejOzqkOGv6v1nG",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://fcm.googleapis.com/fcm/send",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'key=' + $('Workflow Configuration').item.json.fcm_server_key }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { to: '/topics/' + $('AI Agent - Sorter').item.json.filename, notification: { title: 'Transfer Update: ' + $('AI Agent - Sorter').item.json.player_name, body: $('AI Agent - Sorter').item.json.update_summary } } }}",
+        "options": {}
+      },
+      "id": "cadd4f62-e0ec-442d-baae-90cefa35be0b",
+      "name": "Send Firebase Push Notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2048,
+        192
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every 1 Hour": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "List Player Files from GitHub",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Transfer News",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Player Files from GitHub": {
+      "main": [
+        [
+          {
+            "node": "Map Filenames to String",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Transfer News": {
+      "main": [
+        [
+          {
+            "node": "Filter Posts by Time (65 min)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Posts by Time (65 min)": {
+      "main": [
+        [
+          {
+            "node": "Check Deduplication",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Deduplication": {
+      "main": [
+        [
+          {
+            "node": "Is Duplicate?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Duplicate?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Merge News with Filenames",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Filenames to String": {
+      "main": [
+        [
+          {
+            "node": "Merge News with Filenames",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge News with Filenames": {
+      "main": [
+        [
+          {
+            "node": "AI Agent - Sorter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Sorter": {
+      "main": [
+        [
+          {
+            "node": "Is Filename Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Filename Valid?": {
+      "main": [
+        [
+          {
+            "node": "Get Player JSON from GitHub",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Player JSON from GitHub": {
+      "main": [
+        [
+          {
+            "node": "AI Agent - Calculator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Calculator": {
+      "main": [
+        [
+          {
+            "node": "Update Player JSON on GitHub",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Player JSON on GitHub": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Notification",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Firebase Push Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Sorter",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sorter Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent - Sorter",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Model Calculator": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Calculator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent - Calculator",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "3d9b297a-ba19-482f-817d-b26c4408a9fc",
+  "meta": {
+    "instanceId": "3a896b700f4cfd8571bb2242bcdbd198119a25a2df47c1d082d9b32e70bdd697"
+  },
+  "id": "jd1r3wWTjsu_FliRsjJ0x",
+  "tags": []
+}
